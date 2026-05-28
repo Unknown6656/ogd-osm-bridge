@@ -9,6 +9,7 @@
 members = [
   "packages/osmpid-core",
   "packages/osmpid-service",
+  "packages/osmpid-observability",
 ]
 
 # Dev tools shared across the workspace. Individual packages can pin
@@ -63,7 +64,11 @@ disallow_incomplete_defs = true
 check_untyped_defs = true
 
 [tool.pytest.ini_options]
-testpaths = ["packages/osmpid-core/tests", "packages/osmpid-service/tests"]
+testpaths = [
+  "packages/osmpid-core/tests",
+  "packages/osmpid-service/tests",
+  "packages/osmpid-observability/tests",
+]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 filterwarnings = ["error"]
 
