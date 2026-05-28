@@ -4,7 +4,7 @@ import enum
 import re
 
 
-# OSM_PERSISTENT_ID := ELEMENT_TYPE "/" <osm-id> "@" <version-number> [";" ISO_DATE_TIME] ["?" TAG_LIST]
+# OSM_permanent_ID := ELEMENT_TYPE "/" <osm-id> "@" <version-number> [";" ISO_DATE_TIME] ["?" TAG_LIST]
 #
 # ELEMENT_TYPE := "node" | "way" | "relation"
 #
@@ -23,11 +23,11 @@ class OSMElementType(str, enum.Enum):
     WAY = "way"
     RELATION = "relation"
 
-class OSMPersistentID:
-    '''Class representing a persistent identifier for OSM elements.'''
+class OSMPermanentID:
+    '''Class representing a permanent identifier for OSM elements.'''
 
     def __init__(
-            self: 'OSMPersistentID',
+            self: 'OSMPermanentID',
             element_type: OSMElementType,
             osm_id: int,
             version_number: int,
@@ -40,7 +40,7 @@ class OSMPersistentID:
         self.timestamp: datetime.datetime | None = timestamp
         self.tags: dict[str, str | None] = tags or {}
 
-    def __str__(self: 'OSMPersistentID') -> str:
+    def __str__(self: 'OSMPermanentID') -> str:
         tag_str: str = '&'.join(urllib.parse.quote(k) + (f"={urllib.parse.quote(v)}" if v is not None else "") for k, v in self.tags.items())
         date_str: str = self.timestamp.strftime("%Y-%m-%dT%H:%M:%SZ") if self.timestamp else ""
 
@@ -52,12 +52,12 @@ class OSMPersistentID:
 
         return f"{self.element_type.value}/{self.osm_id}@{self.version_number}{date_str}{tag_str}"
 
-    def __repr__(self: 'OSMPersistentID') -> str: return self.__str__()
+    def __repr__(self: 'OSMPermanentID') -> str: return self.__str__()
 
     @staticmethod
-    def parse(persistent_id_str: str) -> 'OSMPersistentID | None':
-        '''Parses a persistent ID string and returns an OSMPersistentID object if valid, otherwise returns None.'''
-        match: re.Match[str] | None = re.fullmatch(r"(?P<type>node|way|relation)/(?P<osmid>\d+)@(?P<version>\d+)(;(?P<timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z))?(\?(?P<tags>.*))?", persistent_id_str, re.I)
+    def parse(permanent_id_str: str) -> 'OSMPermanentID | None':
+        '''Parses a permanent ID string and returns an OSMPermanentID object if valid, otherwise returns None.'''
+        match: re.Match[str] | None = re.fullmatch(r"(?P<type>node|way|relation)/(?P<osmid>\d+)@(?P<version>\d+)(;(?P<timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z))?(\?(?P<tags>.*))?", permanent_id_str, re.I)
 
         if not match:
             return None
@@ -80,7 +80,7 @@ class OSMPersistentID:
                 else:
                     tags[urllib.parse.unquote(tag)] = None
 
-        return OSMPersistentID(
+        return OSMPermanentID(
             element_type=OSMElementType(type_str),
             osm_id=int(osm_id_str),
             version_number=int(version_str),
@@ -89,5 +89,5 @@ class OSMPersistentID:
         )
 
 
-ospid: OSMPersistentID | None = OSMPersistentID.parse("node/2641352539@7?amenity=bar&building&name=key%61value")
+ospid: OSMPermanentID | None = OSMPermanentID.parse("node/2641352539@7?amenity=bar&building&name=key%61value")
 print(ospid)
