@@ -421,7 +421,7 @@ class TestOsmElementValidation:
         with pytest.raises(ValueError, match="element_id must be an int"):
             OsmElement(
                 element_type=ElementType.NODE,
-                element_id=True,  # type: ignore[arg-type]
+                element_id=True,
                 version=1,
                 timestamp=self._ts(),
                 visible=True,
@@ -452,7 +452,7 @@ class TestOsmElementValidation:
             OsmElement(
                 element_type=ElementType.NODE,
                 element_id=1,
-                version=True,  # type: ignore[arg-type]
+                version=True,
                 timestamp=self._ts(),
                 visible=True,
             )

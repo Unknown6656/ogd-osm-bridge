@@ -10,9 +10,9 @@ from osmpid_core.model import ElementType, PersistentId, Tag
 
 class TestElementType:
     def test_str_enum_values(self) -> None:
-        assert ElementType.NODE == "node"
-        assert ElementType.WAY == "way"
-        assert ElementType.RELATION == "relation"
+        assert ElementType.NODE.value == "node"
+        assert ElementType.WAY.value == "way"
+        assert ElementType.RELATION.value == "relation"
 
     def test_str_enum_construction_from_value(self) -> None:
         assert ElementType("node") is ElementType.NODE
@@ -111,7 +111,7 @@ class TestPersistentId:
 
     def test_rejects_bool_as_id(self) -> None:
         with pytest.raises(ValueError, match="element_id"):
-            PersistentId(ElementType.NODE, True, 1)  # type: ignore[arg-type]
+            PersistentId(ElementType.NODE, True, 1)
 
     def test_rejects_non_int_id(self) -> None:
         with pytest.raises(ValueError, match="element_id"):
@@ -127,7 +127,7 @@ class TestPersistentId:
 
     def test_rejects_bool_as_version(self) -> None:
         with pytest.raises(ValueError, match="element_version"):
-            PersistentId(ElementType.NODE, 1, True)  # type: ignore[arg-type]
+            PersistentId(ElementType.NODE, 1, True)
 
     def test_rejects_non_int_version(self) -> None:
         with pytest.raises(ValueError, match="element_version"):

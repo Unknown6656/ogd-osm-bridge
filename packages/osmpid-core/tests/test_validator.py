@@ -60,6 +60,11 @@ class _CountingOsmClient:
         self.get_children_calls.append((element.element_type, element.element_id))
         return self._inner.get_children(element)
 
+    def get_element_and_children(
+        self, element_type: ElementType, element_id: int
+    ) -> tuple[OsmElement | None, list[OsmElement]]:
+        return self._inner.get_element_and_children(element_type, element_id)
+
 
 def _node_pid(
     element_id: int,

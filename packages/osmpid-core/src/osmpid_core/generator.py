@@ -18,25 +18,9 @@ from collections.abc import Sequence
 
 from osmpid_core.compare import latest_child_timestamp
 from osmpid_core.model import ElementType, PersistentId, Tag
-from osmpid_core.osm_client.base import OsmClient, OsmElement
+from osmpid_core.osm_client.base import OsmClient
 
 __all__ = ["generate"]
-
-
-def _collect_children(root: OsmElement, client: OsmClient) -> list[OsmElement]:
-    """Return every transitively-reachable child of ``root`` (cycle-safe).
-
-    Concrete :class:`OsmClient` backends (notably
-    :class:`~osmpid_core.osm_client.FakeOsmClient` and the Overpass
-    backend) already implement cycle protection internally; we still
-    add a defensive ``visited`` set here so the generator's behaviour
-    does not silently depend on a backend invariant. Nodes return an
-    empty list immediately without a network call (mirrors the fake's
-    fast-path).
-    """
-    if root.element_type is ElementType.NODE or not root.member_refs:
-        return []
-    return list(client.get_children(root))
 
 
 def _normalise_tags(
@@ -126,13 +110,7 @@ def generate(
                     validity is enforced by :class:`PersistentId`'s
                     own ``__post_init__``.
     """
-    batch = getattr(client, "get_element_and_children", None)
-    if callable(batch):
-        current, children = batch(element_type, element_id)
-    else:
-        current = client.get_element(element_type, element_id)
-        children = _collect_children(current, client) if current is not None else []
-
+    current, children = client.get_element_and_children(element_type, element_id)
     if current is None:
         raise ValueError(f"element {element_type.value}/{element_id} does not exist")
 

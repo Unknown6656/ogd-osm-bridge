@@ -154,6 +154,14 @@ class FakeOsmClient:
                 stack.extend(child.member_refs)
         return out
 
+    def get_element_and_children(
+        self, element_type: ElementType, element_id: int
+    ) -> tuple[OsmElement | None, list[OsmElement]]:
+        elem = self.get_element(element_type, element_id)
+        if elem is None:
+            return None, []
+        return elem, self.get_children(elem)
+
     # ------------------------------------------------------------------
     # Fixture helpers
     # ------------------------------------------------------------------

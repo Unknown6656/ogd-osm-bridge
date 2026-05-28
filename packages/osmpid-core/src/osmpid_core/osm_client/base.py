@@ -11,8 +11,11 @@ The Protocol is intentionally narrow:
 * :meth:`OsmClient.get_element` — fetch a single element by ``(type, id)``.
 * :meth:`OsmClient.get_children` — fetch every descendant of an element in a
   single batched call where the underlying backend supports it.
+* :meth:`OsmClient.get_element_and_children` — fetch an element and its
+  full descendant tree in a single backend round-trip; this is the
+  preferred path for callers that need both.
 
-Both methods return immutable :class:`OsmElement` instances. Backends are
+All methods return immutable :class:`OsmElement` instances. Backends are
 required to return ``None`` from :meth:`get_element` for unknown ids and to
 return an :class:`OsmElement` with ``visible=False`` (and otherwise
 implementation-defined emptiness) for soft-deleted elements — see SPECS §5
@@ -110,5 +113,19 @@ class OsmClient(Protocol):
 
         Implementations MUST guard against cycles in relation graphs by
         tracking visited ``(type, id)`` pairs.
+        """
+        ...
+
+    def get_element_and_children(
+        self, element_type: ElementType, element_id: int
+    ) -> tuple[OsmElement | None, list[OsmElement]]:
+        """Fetch an element and its full descendant tree in one call.
+
+        Returns ``(None, [])`` when the element does not exist. For
+        nodes the second tuple element is always ``[]``. Backends that
+        natively support a single-request recursive fetch (Overpass,
+        OSM API ``/full``) MUST implement this in one round-trip;
+        backends that cannot SHOULD fall back to composing
+        :meth:`get_element` + :meth:`get_children`.
         """
         ...
