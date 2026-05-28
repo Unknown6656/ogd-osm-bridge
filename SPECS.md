@@ -192,7 +192,6 @@ The `changed_reason` field contains three boolean entries: `version_changed` is 
 {
   "status": "deleted",
   "changeset": "2641352539",
-  "deleted_date": "2026-03-28T14:22:00Z"
 }
 ```
 
