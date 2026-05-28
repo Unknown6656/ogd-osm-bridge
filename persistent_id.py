@@ -18,11 +18,14 @@ import re
 
 
 class OSMElementType(str, enum.Enum):
+    '''Enumeration for OSM element types.'''
     NODE = "node"
     WAY = "way"
     RELATION = "relation"
 
 class OSMPersistentID:
+    '''Class representing a persistent identifier for OSM elements.'''
+
     def __init__(
             self: 'OSMPersistentID',
             element_type: OSMElementType,
@@ -53,6 +56,7 @@ class OSMPersistentID:
 
     @staticmethod
     def parse(persistent_id_str: str) -> 'OSMPersistentID | None':
+        '''Parses a persistent ID string and returns an OSMPersistentID object if valid, otherwise returns None.'''
         match: re.Match[str] | None = re.fullmatch(r"(?P<type>node|way|relation)/(?P<osmid>\d+)@(?P<version>\d+)(;(?P<timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z))?(\?(?P<tags>.*))?", persistent_id_str, re.I)
 
         if not match:
