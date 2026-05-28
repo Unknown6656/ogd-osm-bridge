@@ -33,8 +33,7 @@ uv run --package osmpid-service pytest packages/osmpid-service \
        --cov=osmpid_service --cov-fail-under=80
 
 # Run the service locally on :8000 (factory mode).
-uv run --package osmpid-service uvicorn osmpid_service.app:create_app \
-       --factory --port 8000
+uv run --package osmpid-service uvicorn osmpid_service.app:create_app --factory --port 8000
 
 # OR via the console entrypoint:
 uv run --package osmpid-service osmpid-service
