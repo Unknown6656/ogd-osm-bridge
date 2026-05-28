@@ -1,0 +1,100 @@
+name: core
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/osmpid-core/**"
+      - "contracts/**"
+      - ".github/workflows/core.yml"
+      - ".github/actions/setup-python-uv/**"
+  pull_request:
+    paths:
+      - "packages/osmpid-core/**"
+      - "contracts/**"
+      - ".github/workflows/core.yml"
+      - ".github/actions/setup-python-uv/**"
+  workflow_dispatch:
+
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    defaults:
+      run:
+        working-directory: packages/osmpid-core
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python + uv
+        uses: ./.github/actions/setup-python-uv
+        with:
+          python-version: ${{ matrix.python-version }}
+          working-directory: packages/osmpid-core
+
+      - name: Ruff (lint)
+        run: uv run ruff check .
+
+      - name: Ruff (format check)
+        run: uv run ruff format --check .
+
+      - name: Mypy (strict)
+        run: uv run mypy --strict src
+
+      - name: Pytest with coverage (fail under 90%)
+        run: |
+          uv run pytest \
+            --cov=osmpid_core \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml \
+            --cov-report=html:htmlcov \
+            --cov-fail-under=90 \
+            --junitxml=pytest-report.xml
+
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-coverage-py${{ matrix.python-version }}
+          path: |
+            packages/osmpid-core/coverage.xml
+            packages/osmpid-core/htmlcov/
+            packages/osmpid-core/pytest-report.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  build:
+    name: build sdist + wheel
+    needs: test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/osmpid-core
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python + uv
+        uses: ./.github/actions/setup-python-uv
+        with:
+          python-version: "3.12"
+          working-directory: packages/osmpid-core
+
+      - name: Build distribution
+        run: uv build
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: osmpid-core-dist
+          path: packages/osmpid-core/dist/
+          retention-days: 14
