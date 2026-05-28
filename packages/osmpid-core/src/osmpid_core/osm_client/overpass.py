@@ -13,14 +13,6 @@ from typing import Any
 import httpx
 
 from osmpid_core.model import ElementType
-from osmpid_core.osm_client._http import (
-    BASE_BACKOFF,
-    DEFAULT_TIMEOUT,
-    DEFAULT_USER_AGENT,
-    MAX_ATTEMPTS,
-    RETRY_STATUSES,
-    _HttpOsmClientBase,
-)
 from osmpid_core.osm_client._payload import (
     element_from_overpass,
     split_root_and_children,
@@ -28,16 +20,12 @@ from osmpid_core.osm_client._payload import (
 from osmpid_core.osm_client.base import OsmElement
 
 DEFAULT_ENDPOINT = "https://overpass-api.de/api/interpreter"
+DEFAULT_USER_AGENT = "osmpid/0.1.0 (+https://github.com/ogd-osm-bridge/ogd-osm-bridge)"
+DEFAULT_TIMEOUT = 30.0
 
-__all__ = [
-    "BASE_BACKOFF",
-    "DEFAULT_ENDPOINT",
-    "DEFAULT_TIMEOUT",
-    "DEFAULT_USER_AGENT",
-    "MAX_ATTEMPTS",
-    "RETRY_STATUSES",
-    "OverpassClient",
-]
+RETRY_STATUSES: frozenset[int] = frozenset({429, 504})
+MAX_ATTEMPTS = 3
+BASE_BACKOFF = 0.5
 
 
 def _query(element_type: ElementType, element_id: int, *, recurse: bool) -> str:
@@ -48,10 +36,8 @@ def _query(element_type: ElementType, element_id: int, *, recurse: bool) -> str:
     return f"[out:json];{element_type.value}({element_id});{op};out meta;"
 
 
-class OverpassClient(_HttpOsmClientBase):
+class OverpassClient:
     """Overpass-backed :class:`OsmClient` implementation."""
-
-    _service_name = "Overpass"
 
     def __init__(
         self,
@@ -62,10 +48,26 @@ class OverpassClient(_HttpOsmClientBase):
         client: httpx.Client | None = None,
         sleep: object = time.sleep,
     ) -> None:
-        super().__init__(endpoint, user_agent, timeout, client=client, sleep=sleep)
+        self.endpoint = endpoint
+        self.user_agent = user_agent
+        self.timeout = timeout
+        self._owned_client = client is None
+        self._client: httpx.Client = client or httpx.Client(
+            timeout=timeout,
+            headers={"User-Agent": user_agent},
+        )
+        # Injectable so tests don't burn wall-clock time on backoff.
+        self._sleep = sleep
 
-    def _post(self, query: str) -> dict[str, Any]:
-        return self._request("POST", self.endpoint, data={"data": query})
+    def close(self) -> None:
+        if self._owned_client:
+            self._client.close()
+
+    def __enter__(self) -> OverpassClient:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
 
     def get_element(self, element_type: ElementType, element_id: int) -> OsmElement | None:
         payload = self._post(_query(element_type, element_id, recurse=False))
@@ -97,3 +99,25 @@ class OverpassClient(_HttpOsmClientBase):
             # Overpass omitted the root (e.g. stripped by a proxy) — fetch it.
             root = self.get_element(element_type, element_id)
         return root, children
+
+    def _post(self, query: str) -> dict[str, Any]:
+        """POST ``query`` to Overpass with retry/backoff."""
+        last_response: httpx.Response | None = None
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            response = self._client.post(
+                self.endpoint,
+                data={"data": query},
+                headers={"User-Agent": self.user_agent},
+            )
+            last_response = response
+            if response.status_code in RETRY_STATUSES and attempt < MAX_ATTEMPTS:
+                self._sleep(BASE_BACKOFF * (2 ** (attempt - 1)))  # type: ignore[operator]
+                continue
+            response.raise_for_status()
+            data = response.json()
+            if not isinstance(data, dict):
+                raise ValueError(f"Overpass response was not a JSON object: {type(data).__name__}")
+            return data
+        assert last_response is not None
+        last_response.raise_for_status()
+        raise RuntimeError("unreachable")  # pragma: no cover
