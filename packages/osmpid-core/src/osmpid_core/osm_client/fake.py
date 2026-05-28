@@ -1,15 +1,4 @@
-"""In-memory :class:`OsmClient` for tests.
-
-The :class:`FakeOsmClient` is the most-used OSM client across every work
-package's test suite. It is intentionally trivial: a dictionary of
-``(element_type, element_id) -> OsmElement`` plus a recursive
-:meth:`get_children` that resolves ``member_refs`` against that dictionary.
-
-Backends do not network. All elements must be supplied up-front. The
-:meth:`from_fixture_dir` class method loads every ``*.json`` file in a
-directory (the Overpass-shaped fixtures shipped by WP-F) and merges their
-elements into the lookup table.
-"""
+"""In-memory :class:`OsmClient` for tests."""
 
 from __future__ import annotations
 
@@ -24,21 +13,14 @@ from osmpid_core.osm_client.base import OsmElement
 
 
 def _parse_timestamp(raw: str) -> datetime:
-    """Parse an Overpass ISO-8601 timestamp into a tz-aware UTC datetime."""
-    # Overpass uses ``...Z``; ``fromisoformat`` accepts ``+00:00`` natively
-    # and (Python 3.11+) ``Z`` as well. We normalise defensively.
+    # Python 3.11+ ``fromisoformat`` accepts both ``Z`` and ``+00:00``.
     if raw.endswith("Z"):
         raw = raw[:-1] + "+00:00"
     return datetime.fromisoformat(raw)
 
 
 def _element_from_overpass(payload: Mapping[str, object]) -> OsmElement:
-    """Build an :class:`OsmElement` from a single Overpass element dict.
-
-    Raises :class:`KeyError` / :class:`ValueError` if required fields are
-    missing or ill-formed. Tag dicts are coerced to ``dict[str, str]`` —
-    Overpass always emits string keys and string values.
-    """
+    """Build an :class:`OsmElement` from a single Overpass element dict."""
     raw_type = payload["type"]
     if not isinstance(raw_type, str):
         raise ValueError(f"element 'type' must be a string, got {type(raw_type).__name__}")
@@ -57,10 +39,8 @@ def _element_from_overpass(payload: Mapping[str, object]) -> OsmElement:
         raise ValueError("element 'timestamp' must be a string")
     timestamp = _parse_timestamp(raw_ts)
 
-    # ``visible`` defaults to True in Overpass when omitted (only deleted
-    # elements explicitly mark ``visible=false``).
-    raw_visible = payload.get("visible", True)
-    visible = bool(raw_visible)
+    # Overpass omits ``visible`` for live elements; only deleted ones set it.
+    visible = bool(payload.get("visible", True))
 
     raw_tags = payload.get("tags", {}) or {}
     if not isinstance(raw_tags, Mapping):
@@ -72,9 +52,7 @@ def _element_from_overpass(payload: Mapping[str, object]) -> OsmElement:
         raw_nodes = payload.get("nodes", []) or []
         if not isinstance(raw_nodes, Iterable):
             raise ValueError("way 'nodes' must be a list")
-        member_refs = tuple(
-            (ElementType.NODE, int(nid)) for nid in raw_nodes
-        )
+        member_refs = tuple((ElementType.NODE, int(nid)) for nid in raw_nodes)
     elif element_type is ElementType.RELATION:
         raw_members = payload.get("members", []) or []
         if not isinstance(raw_members, Iterable):
@@ -106,24 +84,17 @@ def _element_from_overpass(payload: Mapping[str, object]) -> OsmElement:
 
 
 class FakeOsmClient:
-    """A pure in-memory :class:`OsmClient` for unit tests.
-
-    Construct directly with a pre-built lookup table, or use the
-    :meth:`from_fixture_dir` / :meth:`from_overpass_payload` helpers to
-    bootstrap from Overpass-shaped JSON.
-    """
+    """A pure in-memory :class:`OsmClient` for unit tests."""
 
     __slots__ = ("_elements",)
 
     def __init__(
         self, elements: Mapping[tuple[ElementType, int], OsmElement]
     ) -> None:
-        # Defensive copy: callers cannot mutate the table after construction.
         self._elements: dict[tuple[ElementType, int], OsmElement] = dict(elements)
 
     @property
     def elements(self) -> Mapping[tuple[ElementType, int], OsmElement]:
-        """Read-only view of the underlying lookup table."""
         return MappingProxyType(self._elements)
 
     def get_element(
@@ -146,8 +117,7 @@ class FakeOsmClient:
             visited.add(ref)
             child = self._elements.get(ref)
             if child is None:
-                # Missing children are silently skipped — the fake mirrors
-                # Overpass behaviour, which simply omits unresolved refs.
+                # Mirror Overpass: silently drop unresolved refs.
                 continue
             out.append(child)
             if child.member_refs:
@@ -161,10 +131,6 @@ class FakeOsmClient:
         if elem is None:
             return None, []
         return elem, self.get_children(elem)
-
-    # ------------------------------------------------------------------
-    # Fixture helpers
-    # ------------------------------------------------------------------
 
     @classmethod
     def from_overpass_payload(
@@ -184,7 +150,7 @@ class FakeOsmClient:
 
     @classmethod
     def from_fixture_file(cls, path: Path) -> FakeOsmClient:
-        """Build a client from a single Overpass-shaped JSON fixture file."""
+        """Build a client from a single Overpass-shaped JSON fixture."""
         with path.open(encoding="utf-8") as fh:
             payload = json.load(fh)
         return cls.from_overpass_payload(payload)
@@ -193,13 +159,8 @@ class FakeOsmClient:
     def from_fixture_dir(cls, path: Path) -> FakeOsmClient:
         """Load every ``*.json`` fixture under ``path`` into one client.
 
-        Files beginning with ``_`` (e.g. ``_manifest.json``) are skipped.
-        On duplicate ``(type, id)`` keys the entry with the **higher tag
-        count** wins; ties broken by file order. WP-F fixtures embed
-        stripped-down copies of shared elements (e.g. a relation fixture
-        that omits tags on a member node), so the heuristic biases
-        towards the richer single-element fixture rather than the
-        context-only copy.
+        Files beginning with ``_`` are skipped. On duplicate ``(type, id)``
+        keys the richer entry (more tags) wins; ties broken by file order.
         """
         if not path.is_dir():
             raise FileNotFoundError(f"fixture directory not found: {path}")

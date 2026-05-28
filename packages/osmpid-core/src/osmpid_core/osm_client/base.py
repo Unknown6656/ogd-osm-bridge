@@ -1,25 +1,7 @@
 """Abstract contract for OSM data retrieval.
 
-This module defines the :class:`OsmClient` :class:`typing.Protocol` used by
-the core validator/generator (WP-C) and the HTTP service (WP-D) to read
-OpenStreetMap elements. Concrete backends (Overpass, the main OSM API, an
-in-memory fake) live in sibling modules and satisfy the Protocol
-structurally — they MUST NOT subclass it.
-
-The Protocol is intentionally narrow:
-
-* :meth:`OsmClient.get_element` — fetch a single element by ``(type, id)``.
-* :meth:`OsmClient.get_children` — fetch every descendant of an element in a
-  single batched call where the underlying backend supports it.
-* :meth:`OsmClient.get_element_and_children` — fetch an element and its
-  full descendant tree in a single backend round-trip; this is the
-  preferred path for callers that need both.
-
-All methods return immutable :class:`OsmElement` instances. Backends are
-required to return ``None`` from :meth:`get_element` for unknown ids and to
-return an :class:`OsmElement` with ``visible=False`` (and otherwise
-implementation-defined emptiness) for soft-deleted elements — see SPECS §5
-"Unknown" and "Deleted" cases.
+:class:`OsmClient` is a structural :class:`typing.Protocol`; concrete backends
+satisfy it without subclassing.
 """
 
 from __future__ import annotations
@@ -35,23 +17,9 @@ from osmpid_core.model import ElementType
 class OsmElement:
     """Immutable snapshot of an OSM element as returned by a backend.
 
-    Fields:
-
-    * ``element_type`` — node / way / relation.
-    * ``element_id`` — strictly positive OSM source-local id.
-    * ``version`` — current OSM version at retrieval, strictly positive.
-    * ``timestamp`` — tz-aware UTC datetime of the element's last edit.
-    * ``visible`` — ``False`` only for soft-deleted elements; otherwise
-      ``True``. Per SPECS §5, deleted objects are returned with
-      ``visible=False`` rather than as ``None``.
-    * ``tags`` — decoded key/value dictionary; empty if the element carries
-      no tags.
-    * ``member_refs`` — immutable tuple of ``(type, id)`` pointers to child
-      elements (nodes for ways; members for relations). Empty for nodes.
-
-    The dataclass is frozen with slots so instances are hashable and cheap
-    to share across threads. Validation in :meth:`__post_init__` enforces
-    contracts that the parsing code in concrete backends relies upon.
+    ``visible=False`` indicates a soft-deleted element. ``member_refs`` points
+    to child elements (member nodes for ways; members for relations) and is
+    empty for nodes.
     """
 
     element_type: ElementType
@@ -87,45 +55,32 @@ class OsmElement:
 
 @runtime_checkable
 class OsmClient(Protocol):
-    """Read-only view of OSM data, backend-agnostic.
-
-    Implementations satisfy this Protocol structurally and SHOULD use
-    ``runtime_checkable`` ``isinstance`` checks only at the I/O boundary.
-    """
+    """Read-only view of OSM data, backend-agnostic."""
 
     def get_element(
         self, element_type: ElementType, element_id: int
     ) -> OsmElement | None:
-        """Return the current state of ``(element_type, element_id)``.
+        """Return the current element, or ``None`` if it does not exist.
 
-        Returns ``None`` when the element does not exist (SPECS §5
-        "Unknown"). Returns an :class:`OsmElement` with ``visible=False``
-        for soft-deleted elements (SPECS §5 "Deleted").
+        Soft-deleted elements come back with ``visible=False``.
         """
         ...
 
     def get_children(self, element: OsmElement) -> list[OsmElement]:
-        """Return every descendant of ``element`` in a single batched call.
+        """Return every transitively-reachable descendant of ``element``.
 
-        For nodes this returns ``[]``. For ways this returns the member
-        nodes. For relations this returns every transitively reachable
-        descendant (nodes, ways, sub-relations).
-
-        Implementations MUST guard against cycles in relation graphs by
-        tracking visited ``(type, id)`` pairs.
+        Empty for nodes. Implementations must guard against cycles in
+        relation graphs.
         """
         ...
 
     def get_element_and_children(
         self, element_type: ElementType, element_id: int
     ) -> tuple[OsmElement | None, list[OsmElement]]:
-        """Fetch an element and its full descendant tree in one call.
+        """Fetch the element and its full descendant tree in one round-trip.
 
-        Returns ``(None, [])`` when the element does not exist. For
-        nodes the second tuple element is always ``[]``. Backends that
-        natively support a single-request recursive fetch (Overpass,
-        OSM API ``/full``) MUST implement this in one round-trip;
-        backends that cannot SHOULD fall back to composing
-        :meth:`get_element` + :meth:`get_children`.
+        Returns ``(None, [])`` if the element does not exist. Backends without
+        native recursive fetch should compose :meth:`get_element` and
+        :meth:`get_children`.
         """
         ...

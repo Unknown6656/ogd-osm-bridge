@@ -1,14 +1,9 @@
 """``api.openstreetmap.org`` (OSM API 0.6) backed :class:`OsmClient`.
 
-The main OSM API does not have a ``recurse`` operator like Overpass, so
-:meth:`OsmApiClient.get_children` walks the member graph with one HTTP
-``GET`` per element. Cycle protection is mandatory — relations may
-self-reference (see ``tests/fixtures/osm/relation-cycle.json``).
-
-This backend is the fallback for cases requiring official-canon data
-(e.g. when the validator must produce a result that is provably
-authoritative even when Overpass is unavailable). See
-``docs/adr/0001-osm-backend-choice.md``.
+Fallback for when authoritative-canon data is needed. OSM API has no
+``recurse`` operator, so :meth:`get_children` walks the member graph one
+GET at a time; :meth:`get_element_and_children` uses ``/full`` to fetch a
+way or relation plus all descendants in one call.
 """
 
 from __future__ import annotations
@@ -32,13 +27,7 @@ BASE_BACKOFF = 0.5
 
 
 class OsmApiClient:
-    """Synchronous OSM API 0.6 client.
-
-    The OSM API speaks XML by default; we request the ``.json``
-    representation explicitly. Element payloads come back nested under
-    ``elements`` in roughly the same shape Overpass uses, which lets us
-    re-use the Overpass element parser.
-    """
+    """Synchronous OSM API 0.6 client."""
 
     def __init__(
         self,
@@ -49,7 +38,6 @@ class OsmApiClient:
         client: httpx.Client | None = None,
         sleep: object = time.sleep,
     ) -> None:
-        # Always end with a slash so ``urljoin``-style suffixing works.
         self.endpoint = endpoint if endpoint.endswith("/") else endpoint + "/"
         self.user_agent = user_agent
         self.timeout = timeout
@@ -59,10 +47,6 @@ class OsmApiClient:
             headers={"User-Agent": user_agent},
         )
         self._sleep = sleep
-
-    # ------------------------------------------------------------------
-    # Lifecycle
-    # ------------------------------------------------------------------
 
     def close(self) -> None:
         if self._owned_client:
@@ -74,24 +58,14 @@ class OsmApiClient:
     def __exit__(self, *_: object) -> None:
         self.close()
 
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
-
     def get_element(self, element_type: ElementType, element_id: int) -> OsmElement | None:
         url = f"{self.endpoint}{element_type.value}/{element_id}.json"
         try:
             payload = self._get(url)
         except httpx.HTTPStatusError as exc:
-            if exc.response.status_code == 404:
-                return None
-            # 410 Gone is returned by OSM for hard-deleted elements; the
-            # spec still wants a visible=False stub when the row exists in
-            # OSM's history. The API only returns 410 when the element
-            # truly never resurfaces, so treat it as "unknown" rather
-            # than "deleted". The /history endpoint would be needed for
-            # the latter, which we leave to a future revision.
-            if exc.response.status_code == 410:
+            # 410 (hard-deleted) is treated as Unknown; the /history endpoint
+            # would be required to surface it as Deleted, which is out of scope.
+            if exc.response.status_code in (404, 410):
                 return None
             raise
         elements = payload.get("elements", []) or []
@@ -104,8 +78,6 @@ class OsmApiClient:
             return []
         visited: set[tuple[ElementType, int]] = {(element.element_type, element.element_id)}
         out: list[OsmElement] = []
-        # BFS over member refs. The OSM API has no batch recurse, so we
-        # issue one GET per uniquely-visited reference.
         queue: list[tuple[ElementType, int]] = list(element.member_refs)
         while queue:
             ref = queue.pop(0)
@@ -123,15 +95,8 @@ class OsmApiClient:
     def get_element_and_children(
         self, element_type: ElementType, element_id: int
     ) -> tuple[OsmElement | None, list[OsmElement]]:
-        """Fetch an element and all its descendants in a single OSM API call.
-
-        Uses the ``/full`` endpoint for ways and relations, which returns
-        the element plus every transitively reachable child in one response.
-        Nodes are fetched individually (they have no children).
-        """
         if element_type is ElementType.NODE:
-            elem = self.get_element(element_type, element_id)
-            return elem, []
+            return self.get_element(element_type, element_id), []
 
         url = f"{self.endpoint}{element_type.value}/{element_id}/full.json"
         try:
@@ -161,16 +126,10 @@ class OsmApiClient:
             visited.add(key)
             children.append(elem)
 
-        # Defensive: if the root was absent from the /full response,
-        # fall back to a dedicated lookup so callers get consistent results.
         if root is None:
             root = self.get_element(element_type, element_id)
 
         return root, children
-
-    # ------------------------------------------------------------------
-    # Internal
-    # ------------------------------------------------------------------
 
     def _get(self, url: str) -> dict[str, Any]:
         last_response: httpx.Response | None = None
@@ -181,8 +140,7 @@ class OsmApiClient:
             )
             last_response = response
             if response.status_code in RETRY_STATUSES and attempt < MAX_ATTEMPTS:
-                backoff = BASE_BACKOFF * (2 ** (attempt - 1))
-                self._sleep(backoff)  # type: ignore[operator]
+                self._sleep(BASE_BACKOFF * (2 ** (attempt - 1)))  # type: ignore[operator]
                 continue
             response.raise_for_status()
             data = response.json()

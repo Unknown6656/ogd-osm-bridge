@@ -1,15 +1,7 @@
 """Build a :class:`PersistentId` from current OSM state.
 
-The inverse of :mod:`osmpid_core.validator`: given a ``(type, id)`` and
-an :class:`~osmpid_core.osm_client.OsmClient`, fetch the live element and
-its transitive children, compute the max child timestamp across that
-tree, optionally embed a caller-supplied tag set, and return a
-freshly-built :class:`PersistentId`.
-
-The validator delegates to :func:`generate` to construct the
-``current_pid`` field of a ``ValidationResult`` whenever it returns
-``status == ValidationStatus.CHANGED`` — keeping a single code path
-between "generate fresh" and "compute what the new PID would look like".
+The validator delegates to :func:`generate` to construct the ``current_pid``
+field of a ``CHANGED`` result, so the two paths share one implementation.
 """
 
 from __future__ import annotations
@@ -27,25 +19,12 @@ def _normalise_tags(
     tags: Sequence[str | Tag] | None,
     current_tags: dict[str, str],
 ) -> tuple[Tag, ...]:
-    """Coerce the caller-supplied ``tags`` argument into a tag tuple.
+    """Coerce caller-supplied tags into a validated tag tuple.
 
-    Per the contract documented on :func:`generate`:
-
-    * ``None`` → empty tuple (no tags embedded).
-    * Plain ``str`` entries become key-only ``Tag(key=...)`` instances.
-      The current element MUST carry that key; missing keys raise
-      :class:`ValueError` because the resulting PID would not
-      round-trip via :func:`validate` (it would immediately report
-      ``tag_changed=True`` against the very element it was generated
-      from).
-    * Value-bound :class:`Tag` instances must match
-      ``current_tags[key]`` verbatim; mismatches raise
-      :class:`ValueError` for the same reason.
-    * Key-only :class:`Tag` instances behave like ``str`` entries.
-
-    Duplicate keys (after coercion) are an error — the grammar
-    forbids duplicate keys in a serialised OSMPID, so embedding them
-    in :class:`PersistentId.tags` would just defer the failure.
+    ``str`` entries become key-only ``Tag`` instances. Every key must be
+    present on the live element, and value-bound tags must match the live
+    value exactly — otherwise the resulting PID would not round-trip through
+    :func:`validate`. Duplicate keys are rejected.
     """
     if tags is None:
         return ()
@@ -81,41 +60,18 @@ def generate(
 ) -> PersistentId:
     """Build a :class:`PersistentId` reflecting the current OSM state.
 
-    Parameters:
-        element_type: ``node`` / ``way`` / ``relation``.
-        element_id:   strictly-positive OSM id.
-        client:       any :class:`OsmClient` implementation; the fake
-                      from :mod:`osmpid_core.osm_client.fake` is the
-                      common test target.
-        tags:         optional sequence of tag keys (as ``str``) or
-                      full :class:`Tag` instances to embed. See
-                      :func:`_normalise_tags` for the precise rules.
+    The root element's own timestamp is not folded into
+    ``latest_child_timestamp`` — a top-level change is already captured by
+    the version field.
 
-    Returns a :class:`PersistentId` whose:
-
-    * ``element_version`` mirrors the live element's current version;
-    * ``latest_child_timestamp`` is the max timestamp across the live
-      element's transitive children (``None`` for nodes / elements
-      with no resolvable children, matching the model contract); the
-      root element's own timestamp is **not** folded in here because
-      a top-level change is already captured by the version field;
-    * ``tags`` is the caller-supplied list, coerced to :class:`Tag`
-      instances and validated against the live element's tag dict.
-
-    Raises:
-        ValueError: when the element does not exist (SPECS §5
-                    "Unknown" case at generation time), or when any
-                    supplied tag does not match the live element's
-                    tags. ``element_id`` and ``element_version``
-                    validity is enforced by :class:`PersistentId`'s
-                    own ``__post_init__``.
+    Raises ``ValueError`` if the element does not exist or any supplied tag
+    does not match the live element.
     """
     current, children = client.get_element_and_children(element_type, element_id)
     if current is None:
         raise ValueError(f"element {element_type.value}/{element_id} does not exist")
 
     child_ts = latest_child_timestamp(children) if children else None
-
     embedded_tags = _normalise_tags(tags, current.tags)
 
     return PersistentId(

@@ -1,22 +1,4 @@
-"""Immutable data model for OSM Persistent IDs (OSMPID).
-
-This module defines the in-memory representation of an OSMPID as a set of
-frozen dataclasses with slot-based instances. The structural rules follow
-``contracts/osmpid-grammar.ebnf`` (frozen as part of contracts v0.1.0).
-
-Public exports:
-
-* :class:`ElementType` — closed enum of OSM element types.
-* :class:`Tag` — a single tag (key with optional value); URL-decoded form.
-* :class:`PersistentId` — the full structured OSMPID.
-* :class:`ValidationStatus` — closed enum of validate() outcomes (SPECS §5).
-* :class:`ChangedReason` — flag bundle explaining why a PID is ``changed``.
-* :class:`ValidationResult` — full result of :func:`osmpid_core.validate`.
-
-All dataclasses are ``frozen=True, slots=True`` so instances are hashable,
-cheap, and safe to share across threads. Validation occurs in
-``__post_init__`` and raises ``ValueError`` on any contract violation.
-"""
+"""Immutable data model for OSM Persistent IDs."""
 
 from __future__ import annotations
 
@@ -26,7 +8,7 @@ from enum import StrEnum
 
 
 class ElementType(StrEnum):
-    """Closed enum of OSM element types per SPECS §3.1."""
+    """OSM element kinds."""
 
     NODE = "node"
     WAY = "way"
@@ -35,15 +17,7 @@ class ElementType(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Tag:
-    """A single OSM tag.
-
-    The ``key`` is required and non-empty (per the grammar's ``tag_key``
-    production). ``value`` is optional: a tag may be expressed as just a
-    key (e.g. ``building``), which represents the presence of that key
-    irrespective of its value. ``key`` and ``value`` carry the *decoded*
-    (non-URL-encoded) string content — encoding is handled at the parser
-    boundary.
-    """
+    """A single OSM tag. ``value=None`` means key-only (presence-only)."""
 
     key: str
     value: str | None = None
@@ -59,22 +33,7 @@ class Tag:
 
 @dataclass(frozen=True, slots=True)
 class PersistentId:
-    """Structured form of an OSMPID.
-
-    Fields:
-
-    * ``element_type`` — OSM element kind (node / way / relation).
-    * ``element_id`` — source-local OSM object id, strictly positive.
-    * ``element_version`` — OSM version at retrieval, strictly positive.
-    * ``latest_child_timestamp`` — optional UTC, tz-aware ``datetime``;
-      ``None`` for elements with no children (e.g. nodes).
-    * ``tags`` — an ordered, immutable tuple of :class:`Tag` instances;
-      empty if no tags are embedded in the OSMPID.
-
-    The dataclass is frozen, so equality is structural and instances are
-    hashable.  ``__post_init__`` enforces the contracts above and raises
-    ``ValueError`` on violations.
-    """
+    """Structured form of an OSMPID."""
 
     element_type: ElementType
     element_id: int
@@ -110,19 +69,8 @@ class PersistentId:
                 raise ValueError("tags must contain only Tag instances")
 
 
-# ---------------------------------------------------------------------------
-# Validation result types (SPECS §5; mirrors contracts/openapi.yaml)
-# ---------------------------------------------------------------------------
-
-
 class ValidationStatus(StrEnum):
-    """Closed enum of validation outcomes per SPECS §5.
-
-    The five possible outcomes from :func:`osmpid_core.validate`. The
-    OpenAPI contract also defines a sixth ``malformed`` value, but that
-    case is surfaced by the parser (:class:`MalformedOsmpidError`) before
-    the validator is reached, so it does not appear here.
-    """
+    """Outcomes of :func:`osmpid_core.validate`."""
 
     UNCHANGED = "unchanged"
     CHANGED = "changed"
@@ -132,49 +80,19 @@ class ValidationStatus(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class ChangedReason:
-    """Reasons an OSMPID is considered ``changed``.
-
-    Mirrors the ``ChangedReason`` schema in ``contracts/openapi.yaml``.
-    Multiple flags may be true simultaneously: a version bump combined
-    with a child timestamp bump combined with a removed tag is allowed
-    and common in practice.
-
-    Only meaningful when wrapped in a :class:`ValidationResult` with
-    ``status == ValidationStatus.CHANGED``. The convenience
-    :meth:`any` predicate returns ``True`` iff at least one flag is set;
-    a :class:`ChangedReason` with no flags set indicates an internal
-    bug (the caller should have returned ``UNCHANGED`` instead).
-    """
+    """Flags explaining why a PID is ``changed``. Multiple may be true."""
 
     version_changed: bool = False
     child_changed: bool = False
     tag_changed: bool = False
 
     def any(self) -> bool:
-        """Return ``True`` iff at least one ``*_changed`` flag is set."""
         return self.version_changed or self.child_changed or self.tag_changed
 
 
 @dataclass(frozen=True, slots=True)
 class ValidationResult:
-    """The result of comparing a stored :class:`PersistentId` to OSM state.
-
-    Field presence depends on ``status`` (see SPECS §5 and the
-    ``ValidationResult`` schema in ``contracts/openapi.yaml``):
-
-    * ``unchanged`` — ``latest_timestamp`` is set; the other optional
-      fields are ``None``.
-    * ``changed`` — ``changed_reason`` is set with at least one flag
-      true; ``current_pid`` is the freshly-built PID reflecting the
-      current OSM state (preserving the stored tag set so callers can
-      compare strings if they want); ``latest_timestamp`` is set.
-    * ``deleted`` — ``latest_timestamp`` is set to the deletion
-      timestamp; other optional fields are ``None``.
-    * ``unknown`` — every optional field is ``None``.
-
-    The dataclass is frozen with slots so instances are hashable and
-    cheap to share across threads.
-    """
+    """Result of comparing a stored :class:`PersistentId` to OSM state."""
 
     status: ValidationStatus
     changed_reason: ChangedReason | None = None
