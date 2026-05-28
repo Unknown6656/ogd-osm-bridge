@@ -1,0 +1,10 @@
+<osm version="0.6">
+  <way id="99887766" version="12" visible="true"
+       timestamp="2026-03-10T08:00:00Z" user="test" uid="1234">
+    <nd ref="1000000001"/>
+    <nd ref="1000000002"/>
+    <nd ref="1000000003"/>
+    <tag k="amenity" v="restaurant"/>
+    <tag k="name" v="Test Restaurant"/>
+  </way>
+</osm>

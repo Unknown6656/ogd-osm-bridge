@@ -1,0 +1,8 @@
+<osm version="0.6">
+  <node id="2641352539" version="7" visible="true"
+        timestamp="2026-03-12T10:15:00Z" user="test" uid="1234"
+        lat="47.3769" lon="8.5417">
+    <tag k="amenity" v="bar"/>
+    <tag k="name" v="Test Bar"/>
+  </node>
+</osm>
