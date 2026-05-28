@@ -49,6 +49,7 @@ class _CountingOsmClient:
         self._inner = inner
         self.get_element_calls: list[tuple[ElementType, int]] = []
         self.get_children_calls: list[tuple[ElementType, int]] = []
+        self.get_element_and_children_calls: list[tuple[ElementType, int]] = []
 
     def get_element(
         self, element_type: ElementType, element_id: int
@@ -63,6 +64,7 @@ class _CountingOsmClient:
     def get_element_and_children(
         self, element_type: ElementType, element_id: int
     ) -> tuple[OsmElement | None, list[OsmElement]]:
+        self.get_element_and_children_calls.append((element_type, element_id))
         return self._inner.get_element_and_children(element_type, element_id)
 
 
@@ -278,11 +280,9 @@ class TestRelation2Level:
         # The latest descendant in the 2-level tree is the embedded
         # node 2641352539 at 2026-03-01T14:30:00Z.
         assert result.latest_timestamp == datetime(2026, 3, 1, 14, 30, 0, tzinfo=UTC)
-        # validate() should fetch the relation itself and recursively
-        # walk it. The fake's ``get_children`` does the recursion in a
-        # single call, so we expect 1 get_element + 1 get_children.
-        assert (ElementType.RELATION, 445566) in client.get_element_calls
-        assert (ElementType.RELATION, 445566) in client.get_children_calls
+        # validate() should fetch the relation and its descendants in a
+        # single batched call.
+        assert (ElementType.RELATION, 445566) in client.get_element_and_children_calls
 
 
 class TestRelation3Level:
@@ -307,9 +307,8 @@ class TestRelation3Level:
         assert result.latest_timestamp == datetime(2026, 3, 20, 16, 0, 0, tzinfo=UTC)
         # The validator must consult the outer relation; we don't
         # require it to issue per-leaf get_element calls (the fake's
-        # batched get_children resolves the whole tree at once).
-        assert (ElementType.RELATION, 778899) in client.get_element_calls
-        assert (ElementType.RELATION, 778899) in client.get_children_calls
+        # batched get_element_and_children resolves the whole tree at once).
+        assert (ElementType.RELATION, 778899) in client.get_element_and_children_calls
 
     def test_3level_child_bumped_triggers_change(self) -> None:
         """Synthetic perturbation: stored child timestamp strictly older

@@ -10,7 +10,7 @@ from collections.abc import Sequence
 
 from osmpid_core.compare import latest_child_timestamp
 from osmpid_core.model import ElementType, PersistentId, Tag
-from osmpid_core.osm_client.base import OsmClient
+from osmpid_core.osm_client.base import OsmClient, OsmElement
 
 __all__ = ["generate"]
 
@@ -52,6 +52,28 @@ def _normalise_tags(
     return tuple(out)
 
 
+def _build_pid_from_state(
+    current: OsmElement,
+    children: list[OsmElement],
+    tags: Sequence[str | Tag] | None,
+) -> PersistentId:
+    """Assemble a :class:`PersistentId` from already-fetched OSM state.
+
+    Used by :func:`generate` and by :func:`osmpid_core.validate` to avoid a
+    second round-trip when both functions need the same ``(current, children)``
+    pair.
+    """
+    child_ts = latest_child_timestamp(children) if children else None
+    embedded_tags = _normalise_tags(tags, current.tags)
+    return PersistentId(
+        element_type=current.element_type,
+        element_id=current.element_id,
+        element_version=current.version,
+        latest_child_timestamp=child_ts,
+        tags=embedded_tags,
+    )
+
+
 def generate(
     element_type: ElementType,
     element_id: int,
@@ -70,14 +92,4 @@ def generate(
     current, children = client.get_element_and_children(element_type, element_id)
     if current is None:
         raise ValueError(f"element {element_type.value}/{element_id} does not exist")
-
-    child_ts = latest_child_timestamp(children) if children else None
-    embedded_tags = _normalise_tags(tags, current.tags)
-
-    return PersistentId(
-        element_type=current.element_type,
-        element_id=current.element_id,
-        element_version=current.version,
-        latest_child_timestamp=child_ts,
-        tags=embedded_tags,
-    )
+    return _build_pid_from_state(current, children, tags)
