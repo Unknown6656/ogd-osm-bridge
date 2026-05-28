@@ -25,9 +25,18 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     # Upstream OSM data source.
+    # ``osm_backend`` selects the client implementation:
+    #   "overpass" -> :class:`osmpid_core.OverpassClient` (default, batched)
+    #   "osm_api"  -> :class:`osmpid_core.OsmApiClient` (one GET per element)
+    osm_backend: str = "overpass"
+
     # ``overpass_endpoint`` is consumed by :class:`osmpid_core.OverpassClient`.
     overpass_endpoint: str = "https://overpass-api.de/api/interpreter"
     overpass_timeout_s: float = 30.0
+
+    # ``osm_api_endpoint`` is consumed by :class:`osmpid_core.OsmApiClient`.
+    osm_api_endpoint: str = "https://api.openstreetmap.org/api/0.6/"
+    osm_api_timeout_s: float = 30.0
 
     # Legacy alias used by /readyz to do a cheap upstream socket probe.
     # Defaults to the same host as ``overpass_endpoint``.

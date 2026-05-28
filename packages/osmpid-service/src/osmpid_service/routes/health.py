@@ -62,5 +62,5 @@ def readiness(
     except Exception as exc:  # any failure means upstream is unhealthy
         log.warning("readyz_upstream_unreachable", error=str(exc))
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        return HealthResponse(status="degraded", detail="Overpass unreachable")
+        return HealthResponse(status="degraded", detail="OSM upstream unreachable")
     return HealthResponse(status="ok")

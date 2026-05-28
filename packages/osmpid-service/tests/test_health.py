@@ -16,9 +16,7 @@ class _BrokenOsmClient:
     Used to drive the /readyz degraded branch deterministically.
     """
 
-    def get_element(
-        self, element_type: ElementType, element_id: int
-    ) -> OsmElement | None:
+    def get_element(self, element_type: ElementType, element_id: int) -> OsmElement | None:
         raise ConnectionError("simulated upstream unreachable")
 
     def get_children(self, element: OsmElement) -> list[OsmElement]:
@@ -48,7 +46,7 @@ def test_readyz_degraded_when_upstream_unreachable(
     assert r.status_code == 503
     body = r.json()
     assert body["status"] == "degraded"
-    assert body["detail"] == "Overpass unreachable"
+    assert body["detail"] == "OSM upstream unreachable"
 
 
 def test_request_id_header_round_trips(client: TestClient) -> None:

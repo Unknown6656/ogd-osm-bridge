@@ -39,9 +39,12 @@ def settings() -> Settings:
         host="127.0.0.1",
         port=8000,
         log_level="WARNING",
+        osm_backend="overpass",
         overpass_endpoint="http://upstream.invalid/api/interpreter",
         overpass_url="http://upstream.invalid/api/interpreter",
         overpass_timeout_s=0.1,
+        osm_api_endpoint="https://api.openstreetmap.org/api/0.6/",
+        osm_api_timeout_s=0.1,
         otlp_endpoint=None,
         cors_origins=["http://localhost:5173"],
     )
@@ -86,9 +89,7 @@ def make_client(
         with TestClient(app) as c:
             yield c
 
-    return cast(
-        "Callable[[FakeOsmClient], Iterator[TestClient]]", _factory
-    )
+    return cast("Callable[[FakeOsmClient], Iterator[TestClient]]", _factory)
 
 
 @pytest.fixture

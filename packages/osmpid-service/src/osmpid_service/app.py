@@ -19,6 +19,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from osmpid_core.osm_client.osm_api import OsmApiClient
 from osmpid_core.osm_client.overpass import OverpassClient
 from osmpid_observability import instrument
 
@@ -46,14 +47,9 @@ def _contract_422_handler(request: Request, exc: Exception) -> JSONResponse:
         )
     detail_text: str = str(exc)
     if isinstance(exc, RequestValidationError):
-        detail_text = (
-            "; ".join(
-                str(err.get("msg", ""))
-                for err in exc.errors()
-                if isinstance(err, dict)
-            )
-            or str(exc)
-        )
+        detail_text = "; ".join(
+            str(err.get("msg", "")) for err in exc.errors() if isinstance(err, dict)
+        ) or str(exc)
     return JSONResponse(
         status_code=422,
         content={"error": "invalid_request", "detail": detail_text},
@@ -104,12 +100,20 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Build the shared OSM client + bind core for the app's lifetime."""
     settings: Settings = app.state.settings
     # If a test has already injected a client onto app.state, keep it.
-    # Otherwise, construct the production Overpass-backed client.
+    # Otherwise, construct the production client based on settings.
     if getattr(app.state, "osm_client", None) is None:
-        app.state.osm_client = OverpassClient(
-            endpoint=settings.overpass_endpoint,
-            timeout=settings.overpass_timeout_s,
-        )
+        backend = settings.osm_backend.lower()
+        if backend == "osm_api":
+            app.state.osm_client = OsmApiClient(
+                endpoint=settings.osm_api_endpoint,
+                timeout=settings.osm_api_timeout_s,
+            )
+        else:
+            # Default to Overpass for any unrecognised value as well.
+            app.state.osm_client = OverpassClient(
+                endpoint=settings.overpass_endpoint,
+                timeout=settings.overpass_timeout_s,
+            )
         owns_client = True
     else:
         owns_client = False
