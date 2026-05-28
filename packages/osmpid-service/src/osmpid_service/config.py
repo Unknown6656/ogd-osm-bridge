@@ -1,8 +1,4 @@
-"""Configuration via :mod:`pydantic_settings`.
-
-All knobs are environment-driven with ``OSMPID_`` prefix; defaults are sane
-for local dev (port 8000, Overpass public endpoint).
-"""
+"""Service runtime settings (env-driven, ``OSMPID_`` prefix)."""
 
 from __future__ import annotations
 
@@ -20,40 +16,28 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    host: str = "0.0.0.0"  # bind-all is intentional in container.
+    host: str = "0.0.0.0"
     port: int = 4010
     log_level: str = "INFO"
 
-    # Upstream OSM data source.
-    # ``osm_backend`` selects the client implementation:
-    #   "overpass" -> :class:`osmpid_core.OverpassClient` (default, batched)
-    #   "osm_api"  -> :class:`osmpid_core.OsmApiClient` (one GET per element)
+    # ``osm_backend`` selects the OsmClient implementation: "overpass" or "osm_api".
     osm_backend: str = "osm_api"
 
-    # ``overpass_endpoint`` is consumed by :class:`osmpid_core.OverpassClient`.
     overpass_endpoint: str = "https://overpass-api.de/api/interpreter"
     overpass_timeout_s: float = 30.0
 
-    # ``osm_api_endpoint`` is consumed by :class:`osmpid_core.OsmApiClient`.
     osm_api_endpoint: str = "https://api.openstreetmap.org/api/0.6/"
     osm_api_timeout_s: float = 30.0
 
-    # Legacy alias used by /readyz to do a cheap upstream socket probe.
-    # Defaults to the same host as ``overpass_endpoint``.
-    overpass_url: str = "https://overpass-api.de/api/interpreter"
-
-    # Observability — OTLP collector endpoint. ``None`` falls back to the
-    # console span exporter (dev default).
+    # ``None`` falls back to the console span exporter (dev default).
     otlp_endpoint: str | None = None
 
-    # CORS origins permitted for browser clients (UI dev origin by default).
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
 
 
 def get_settings() -> Settings:
     """Return a freshly-loaded Settings instance.
 
-    Not cached intentionally: tests need to override env vars between cases.
-    Production startup calls this exactly once during ``create_app``.
+    Not cached: tests need to override env vars between cases.
     """
     return Settings()

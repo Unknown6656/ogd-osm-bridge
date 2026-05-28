@@ -1,8 +1,8 @@
-"""Pydantic v2 response models mirroring ``contracts/openapi.yaml`` exactly.
+"""Pydantic v2 response models mirroring ``contracts/openapi.yaml``.
 
-Field names, optionality, and `additionalProperties=False` semantics here must
-stay in lock-step with the frozen OpenAPI v0.1.0 contract. The conformance
-test in ``tests/test_openapi_conformance.py`` defends this with schemathesis.
+Field names, optionality, and ``additionalProperties=False`` semantics must
+stay in lock-step with the frozen contract. Conformance is enforced by
+``tests/test_openapi_conformance.py``.
 """
 
 from __future__ import annotations
@@ -11,8 +11,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
-# Pattern from contracts/openapi.yaml for `latest_child_timestamp` — ISO 8601
-# UTC, second precision, literal trailing ``Z``.
+# ISO 8601 UTC, second precision, literal trailing ``Z``.
 _TIMESTAMP_PATTERN = (
     r"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])"
     r"T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
@@ -20,7 +19,7 @@ _TIMESTAMP_PATTERN = (
 
 
 class _Strict(BaseModel):
-    """Common base: forbid extra fields (matches ``additionalProperties: false``)."""
+    """Forbid extra fields (matches ``additionalProperties: false``)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -47,7 +46,7 @@ class Tag(_Strict):
 
 
 class ChangedReason(_Strict):
-    """All three boolean flags are required — see contracts/CHANGELOG.md §3."""
+    """All three flags are required."""
 
     version_changed: bool
     child_changed: bool
@@ -55,10 +54,7 @@ class ChangedReason(_Strict):
 
 
 class ValidationResult(_Strict):
-    """Response body for ``GET /validate``.
-
-    Field presence depends on ``status``; only ``status`` itself is required.
-    """
+    """Response body for ``GET /validate``. Only ``status`` is required."""
 
     status: ValidationStatus
     persistent_id: str | None = None
@@ -70,7 +66,7 @@ class ValidationResult(_Strict):
 
 
 class GenerateResponse(_Strict):
-    """Response body for ``GET /generate`` — fields per contract."""
+    """Response body for ``GET /generate``."""
 
     persistent_id: str
     element_type: ElementType

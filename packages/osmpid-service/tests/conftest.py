@@ -41,7 +41,6 @@ def settings() -> Settings:
         log_level="WARNING",
         osm_backend="osm_api",
         overpass_endpoint="http://upstream.invalid/api/interpreter",
-        overpass_url="http://upstream.invalid/api/interpreter",
         overpass_timeout_s=0.1,
         osm_api_endpoint="https://api.openstreetmap.org/api/0.6/",
         osm_api_timeout_s=0.1,

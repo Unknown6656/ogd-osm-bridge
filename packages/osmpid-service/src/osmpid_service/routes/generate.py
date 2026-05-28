@@ -1,12 +1,7 @@
-"""``GET /generate`` route.
-
-Builds a fresh OSMPID for ``(type, id [, tags])`` using the core
-``generate`` function. Maps unknown elements to HTTP 404 per contract.
-"""
+"""``GET /generate`` route."""
 
 from __future__ import annotations
 
-import time
 from datetime import UTC, datetime
 
 import structlog
@@ -27,9 +22,7 @@ def _iso_z(ts: datetime) -> str:
 def _parse_tags_param(raw: str | None, core: object) -> tuple[object, ...]:
     """Split ``"amenity,building=yes"`` into a tuple of core ``Tag``s.
 
-    The grammar requires each entry to be ``key`` or ``key=value`` already
-    URL-encoded; we do NOT decode here — the OSMPID grammar keeps tag pieces
-    URL-encoded byte-for-byte.
+    Entries stay URL-encoded byte-for-byte; the OSMPID grammar requires it.
     """
     if not raw:
         return ()
@@ -74,26 +67,15 @@ def generate_osmpid(
     parsed_tags = _parse_tags_param(tags, core)
 
     try:
-        t0 = time.perf_counter()
         pid = core.generate(
             core.ElementType(type.value),
             id,
             client,
             parsed_tags or None,
         )
-        elapsed = time.perf_counter() - t0
-        log.info(
-            "generate_complete",
-            type=type.value,
-            id=id,
-            elapsed_ms=round(elapsed * 1000, 2),
-        )
     except ValueError as exc:
-        # ``osmpid_core.generate`` raises ``ValueError`` when the element
-        # does not exist on the upstream — the SPECS §5 "Unknown" case at
-        # generation time. Tag validation errors also surface as
-        # ``ValueError``; the contract maps both to 404 (the only
-        # ``generate`` failure mode that is not a 422 query-param error).
+        # ``core.generate`` raises ``ValueError`` for both missing elements
+        # (→ 404) and tag-validation failures (→ 422).
         message = str(exc)
         if "does not exist" in message:
             log.info("generate_not_found", type=type.value, id=id, error=message)

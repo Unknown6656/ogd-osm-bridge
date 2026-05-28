@@ -14,20 +14,41 @@ from typing import Any
 import httpx
 
 from osmpid_core.model import ElementType
+from osmpid_core.osm_client._http import (
+    BASE_BACKOFF,
+    DEFAULT_TIMEOUT,
+    DEFAULT_USER_AGENT,
+    MAX_ATTEMPTS,
+    RETRY_STATUSES,
+    _HttpOsmClientBase,
+)
+from osmpid_core.osm_client._payload import (
+    element_from_overpass,
+    split_root_and_children,
+)
 from osmpid_core.osm_client.base import OsmElement
-from osmpid_core.osm_client.fake import _element_from_overpass
 
 DEFAULT_ENDPOINT = "https://api.openstreetmap.org/api/0.6/"
-DEFAULT_USER_AGENT = "osmpid/0.1.0 (+https://github.com/ogd-osm-bridge/ogd-osm-bridge)"
-DEFAULT_TIMEOUT = 30.0
 
-RETRY_STATUSES: frozenset[int] = frozenset({429, 504})
-MAX_ATTEMPTS = 3
-BASE_BACKOFF = 0.5
+# 410 (hard-deleted) is treated as Unknown; the /history endpoint would be
+# required to surface it as Deleted, which is out of scope for v1.
+_NOT_FOUND_STATUSES: frozenset[int] = frozenset({404, 410})
+
+__all__ = [
+    "BASE_BACKOFF",
+    "DEFAULT_ENDPOINT",
+    "DEFAULT_TIMEOUT",
+    "DEFAULT_USER_AGENT",
+    "MAX_ATTEMPTS",
+    "RETRY_STATUSES",
+    "OsmApiClient",
+]
 
 
-class OsmApiClient:
+class OsmApiClient(_HttpOsmClientBase):
     """Synchronous OSM API 0.6 client."""
+
+    _service_name = "OSM API"
 
     def __init__(
         self,
@@ -38,40 +59,27 @@ class OsmApiClient:
         client: httpx.Client | None = None,
         sleep: object = time.sleep,
     ) -> None:
-        self.endpoint = endpoint if endpoint.endswith("/") else endpoint + "/"
-        self.user_agent = user_agent
-        self.timeout = timeout
-        self._owned_client = client is None
-        self._client: httpx.Client = client or httpx.Client(
-            timeout=timeout,
-            headers={"User-Agent": user_agent},
-        )
-        self._sleep = sleep
+        if not endpoint.endswith("/"):
+            endpoint = endpoint + "/"
+        super().__init__(endpoint, user_agent, timeout, client=client, sleep=sleep)
 
-    def close(self) -> None:
-        if self._owned_client:
-            self._client.close()
-
-    def __enter__(self) -> OsmApiClient:
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        self.close()
-
-    def get_element(self, element_type: ElementType, element_id: int) -> OsmElement | None:
-        url = f"{self.endpoint}{element_type.value}/{element_id}.json"
+    def _get(self, url: str) -> dict[str, Any] | None:
+        """GET ``url``; return ``None`` on 404/410 instead of raising."""
         try:
-            payload = self._get(url)
+            return self._request("GET", url)
         except httpx.HTTPStatusError as exc:
-            # 410 (hard-deleted) is treated as Unknown; the /history endpoint
-            # would be required to surface it as Deleted, which is out of scope.
-            if exc.response.status_code in (404, 410):
+            if exc.response.status_code in _NOT_FOUND_STATUSES:
                 return None
             raise
+
+    def get_element(self, element_type: ElementType, element_id: int) -> OsmElement | None:
+        payload = self._get(f"{self.endpoint}{element_type.value}/{element_id}.json")
+        if payload is None:
+            return None
         elements = payload.get("elements", []) or []
         if not elements:
             return None
-        return _element_from_overpass(elements[0])
+        return element_from_overpass(elements[0])
 
     def get_children(self, element: OsmElement) -> list[OsmElement]:
         if element.element_type is ElementType.NODE:
@@ -98,55 +106,14 @@ class OsmApiClient:
         if element_type is ElementType.NODE:
             return self.get_element(element_type, element_id), []
 
-        url = f"{self.endpoint}{element_type.value}/{element_id}/full.json"
-        try:
-            payload = self._get(url)
-        except httpx.HTTPStatusError as exc:
-            if exc.response.status_code in (404, 410):
-                return None, []
-            raise
-
+        payload = self._get(f"{self.endpoint}{element_type.value}/{element_id}/full.json")
+        if payload is None:
+            return None, []
         raw_elements = payload.get("elements", []) or []
         if not raw_elements:
             return None, []
 
-        root_key = (element_type, element_id)
-        root: OsmElement | None = None
-        visited: set[tuple[ElementType, int]] = {root_key}
-        children: list[OsmElement] = []
-
-        for raw in raw_elements:
-            elem = _element_from_overpass(raw)
-            key = (elem.element_type, elem.element_id)
-            if key == root_key:
-                root = elem
-                continue
-            if key in visited:
-                continue
-            visited.add(key)
-            children.append(elem)
-
+        root, children = split_root_and_children(raw_elements, (element_type, element_id))
         if root is None:
             root = self.get_element(element_type, element_id)
-
         return root, children
-
-    def _get(self, url: str) -> dict[str, Any]:
-        last_response: httpx.Response | None = None
-        for attempt in range(1, MAX_ATTEMPTS + 1):
-            response = self._client.get(
-                url,
-                headers={"User-Agent": self.user_agent},
-            )
-            last_response = response
-            if response.status_code in RETRY_STATUSES and attempt < MAX_ATTEMPTS:
-                self._sleep(BASE_BACKOFF * (2 ** (attempt - 1)))  # type: ignore[operator]
-                continue
-            response.raise_for_status()
-            data = response.json()
-            if not isinstance(data, dict):
-                raise ValueError(f"OSM API response was not a JSON object: {type(data).__name__}")
-            return data
-        assert last_response is not None
-        last_response.raise_for_status()
-        raise RuntimeError("unreachable")  # pragma: no cover

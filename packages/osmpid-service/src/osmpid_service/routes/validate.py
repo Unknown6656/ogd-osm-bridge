@@ -1,10 +1,4 @@
-"""``GET /validate`` route.
-
-Parses the supplied OSMPID, dispatches to the core ``validate`` function, and
-maps the resulting :class:`ValidationResult` to the JSON shape frozen in
-``contracts/openapi.yaml``. Sets the ``Last-Modified`` response header from
-the computed max-timestamp (RFC 7231 HTTP-date format).
-"""
+"""``GET /validate`` route."""
 
 from __future__ import annotations
 
@@ -23,22 +17,18 @@ log = structlog.get_logger(__name__)
 
 
 def _format_http_date(ts: datetime) -> str:
-    """RFC 7231 HTTP-date: ``Sun, 06 Nov 1994 08:49:37 GMT`` style."""
+    """RFC 7231 HTTP-date format."""
     if ts.tzinfo is None:
         ts = ts.replace(tzinfo=UTC)
     return format_datetime(ts.astimezone(UTC), usegmt=True)
 
 
 def _iso_z(ts: datetime) -> str:
-    """ISO 8601 UTC second-precision with literal ``Z`` (contract format)."""
+    """ISO 8601 UTC, second precision, literal trailing ``Z``."""
     return ts.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-_ID_QUERY = Query(
-    ...,
-    min_length=5,
-    description="The OSMPID string, URL-encoded.",
-)
+_ID_QUERY = Query(..., min_length=5, description="The OSMPID string, URL-encoded.")
 
 
 @router.get(
@@ -70,11 +60,9 @@ def validate_osmpid(
 
     result = core.validate(pid, client)
 
-    # Build the body per contract: field presence depends on status.
     if result.status == core.ValidationStatus.UNCHANGED:
-        # The real core's UNCHANGED result returns only ``latest_timestamp``;
-        # the stored PID *is* the current PID by definition. We surface the
-        # parsed input as the canonical persistent_id so callers can echo it.
+        # The stored PID is the current PID; surface the parsed input as the
+        # canonical persistent_id so callers can echo it.
         body = ValidationResult(
             status=ValidationStatus.UNCHANGED,
             persistent_id=core.serialize(pid),
