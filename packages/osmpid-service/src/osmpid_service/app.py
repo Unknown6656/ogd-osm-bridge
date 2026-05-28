@@ -8,47 +8,55 @@ Public API:
 
 from __future__ import annotations
 
-import logging
-import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-import httpx
+import osmpid_core
 import structlog
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from osmpid_core.osm_client.overpass import OverpassClient
+from osmpid_observability import instrument
 
-from . import __version__, _mock_core
+from . import __version__
 from .config import Settings, get_settings
-from .middleware import RequestIdMiddleware
 from .routes import generate as generate_route
 from .routes import health as health_route
 from .routes import validate as validate_route
 
 
-def _configure_logging(level: str) -> None:
-    """Set up structlog with a JSON renderer for production-friendly logs."""
-    logging.basicConfig(
-        format="%(message)s",
-        stream=sys.stdout,
-        level=getattr(logging, level.upper(), logging.INFO),
-    )
-    structlog.configure(
-        processors=[
-            structlog.contextvars.merge_contextvars,
-            structlog.processors.add_log_level,
-            structlog.processors.TimeStamper(fmt="iso", utc=True),
-            structlog.processors.StackInfoRenderer(),
-            structlog.processors.format_exc_info,
-            structlog.processors.JSONRenderer(),
-        ],
-        wrapper_class=structlog.make_filtering_bound_logger(
-            getattr(logging, level.upper(), logging.INFO)
-        ),
-        logger_factory=structlog.PrintLoggerFactory(),
-        cache_logger_on_first_use=True,
+def _contract_422_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Map FastAPI's 422 payload onto the per-path contract schemas.
+
+    * ``/validate`` returns the :class:`ValidationResult` shape with
+      ``status=malformed`` so the response satisfies the contract's 422
+      schema for that operation.
+    * Every other path returns the :class:`ErrorResponse` shape
+      (``error`` + optional ``detail``) defined in the contract.
+    """
+    path = request.url.path
+    if path == "/validate":
+        return JSONResponse(
+            status_code=422,
+            content={"status": "malformed"},
+        )
+    detail_text: str = str(exc)
+    if isinstance(exc, RequestValidationError):
+        detail_text = (
+            "; ".join(
+                str(err.get("msg", ""))
+                for err in exc.errors()
+                if isinstance(err, dict)
+            )
+            or str(exc)
+        )
+    return JSONResponse(
+        status_code=422,
+        content={"error": "invalid_request", "detail": detail_text},
     )
 
 
@@ -93,16 +101,27 @@ def _verify_openapi_shape(app: FastAPI) -> None:
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Build the shared httpx client + bind core for the app's lifetime."""
+    """Build the shared OSM client + bind core for the app's lifetime."""
     settings: Settings = app.state.settings
-    app.state.osm_client = httpx.Client(timeout=settings.overpass_timeout_s)
-    # M3: replace `_mock_core` with `import osmpid_core as core`.
-    app.state.core = _mock_core
+    # If a test has already injected a client onto app.state, keep it.
+    # Otherwise, construct the production Overpass-backed client.
+    if getattr(app.state, "osm_client", None) is None:
+        app.state.osm_client = OverpassClient(
+            endpoint=settings.overpass_endpoint,
+            timeout=settings.overpass_timeout_s,
+        )
+        owns_client = True
+    else:
+        owns_client = False
+    app.state.core = osmpid_core
     _verify_openapi_shape(app)
     try:
         yield
     finally:
-        app.state.osm_client.close()
+        if owns_client:
+            close = getattr(app.state.osm_client, "close", None)
+            if callable(close):
+                close()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -112,7 +131,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings: Optional pre-built settings; defaults to env-driven load.
     """
     settings = settings or get_settings()
-    _configure_logging(settings.log_level)
 
     app = FastAPI(
         title="OSMPID Service",
@@ -122,7 +140,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=_lifespan,
     )
     app.state.settings = settings
+    # Initialise the osm_client slot so lifespan can detect a pre-injected
+    # test client and skip the production constructor.
+    app.state.osm_client = None
 
+    # Observability is the single source of truth for request-id, structured
+    # logging, Prometheus metrics, and OTel tracing. ``instrument()`` mounts
+    # ``/metrics`` and installs the request-id + timing middlewares.
+    instrument(
+        app,
+        service_name="osmpid-service",
+        otlp_endpoint=settings.otlp_endpoint,
+        log_level=settings.log_level,
+        json_logs=True,
+    )
+
+    # CORS is service-policy, not observability — keep it locally configured.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -131,7 +164,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
         expose_headers=["X-Request-ID", "Last-Modified"],
     )
-    app.add_middleware(RequestIdMiddleware)
+
+    app.add_exception_handler(RequestValidationError, _contract_422_handler)
 
     app.include_router(validate_route.router)
     app.include_router(generate_route.router)

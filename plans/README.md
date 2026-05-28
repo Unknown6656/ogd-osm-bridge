@@ -31,16 +31,20 @@ artifacts: []                    # paths produced by this WP
 
 | WP | Title | Status | Depends on | Blocks |
 |---|---|---|---|---|
-| [WP-0](./WP-0-contracts.md) | Contracts lockdown (OpenAPI + EBNF) | not_started | — | A,B,C,D,E,F |
-| [WP-A](./WP-A-parser-model.md) | Parser & Model | not_started | WP-0 | WP-C |
-| [WP-B](./WP-B-osm-client.md) | OSM Client (Data Query Services) | not_started | WP-0 | WP-C |
-| [WP-C](./WP-C-validator-generator.md) | Core Validator / Generator | not_started | WP-A, WP-B (interfaces only) | WP-D |
-| [WP-D](./WP-D-http-service.md) | HTTP Service | not_started | WP-0 (mock core) | WP-E |
-| [WP-E](./WP-E-ui.md) | Web UI | not_started | WP-0 (mock server) | — |
-| [WP-F](./WP-F-test-fixtures.md) | Test fixtures & golden data | not_started | WP-0 | — |
-| [WP-G](./WP-G-cicd-infra.md) | CI/CD, Docker, packaging | not_started | — | — |
-| [WP-H](./WP-H-observability.md) | Observability | not_started | — | — |
-| [WP-I](./WP-I-docs.md) | Docs & ADRs | not_started | — | — |
+| [WP-0](./WP-0-contracts.md) | Contracts lockdown (OpenAPI + EBNF) | done | — | A,B,C,D,E,F |
+| [WP-A](./WP-A-parser-model.md) | Parser & Model | done | WP-0 | WP-C |
+| [WP-B](./WP-B-osm-client.md) | OSM Client (Data Query Services) | done | WP-0 | WP-C |
+| [WP-C](./WP-C-validator-generator.md) | Core Validator / Generator | done | WP-A, WP-B | WP-D |
+| [WP-D](./WP-D-http-service.md) | HTTP Service | done | WP-0, WP-C (M3) | WP-E |
+| [WP-E](./WP-E-ui.md) | Web UI | paused | WP-D | — |
+| [WP-F](./WP-F-test-fixtures.md) | Test fixtures & golden data | done | WP-0 | — |
+| [WP-G](./WP-G-cicd-infra.md) | CI/CD, Docker, packaging | done | — | — |
+| [WP-H](./WP-H-observability.md) | Observability | done | — | WP-D (M3) |
+| [WP-I](./WP-I-docs.md) | Docs & ADRs | done | — | — |
+
+> **M3 (2026-05-28)** — WP-D swapped the in-package mock for `osmpid_core`
+> and wired `osmpid_observability.instrument(app, …)`. All WPs except WP-E
+> (paused) are `done`.
 
 ## Parallel-Execution Map
 

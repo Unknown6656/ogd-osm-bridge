@@ -2,36 +2,34 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import cast
 
-import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from osmpid_core import FakeOsmClient
 from osmpid_service.app import create_app
 from osmpid_service.config import Settings
 
 
-class _StubOsmClient:
-    """A minimal stand-in for httpx.Client that records calls.
+@pytest.fixture
+def fixture_dir() -> Path:
+    """Absolute path to the WP-F Overpass-shaped fixture directory.
 
-    Used by /readyz tests so we don't actually open sockets.
+    Pinned via ``parents[3]`` (this file → tests/ → osmpid-service/ →
+    packages/ → repo root) so the resolution doesn't depend on the
+    current working directory at pytest invocation time.
     """
+    return Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "osm"
 
-    def __init__(self, *, reachable: bool = True) -> None:
-        self.reachable = reachable
-        self.calls: list[str] = []
 
-    def head(self, url: str, timeout: float | None = None) -> httpx.Response:
-        self.calls.append(url)
-        if not self.reachable:
-            raise httpx.ConnectError("simulated upstream unreachable")
-        req = httpx.Request("HEAD", url)
-        return httpx.Response(200, request=req)
-
-    def close(self) -> None:
-        pass
+@pytest.fixture
+def fake_osm_client(fixture_dir: Path) -> FakeOsmClient:
+    """A single :class:`FakeOsmClient` populated from every WP-F fixture file."""
+    return FakeOsmClient.from_fixture_dir(fixture_dir)
 
 
 @pytest.fixture
@@ -41,41 +39,56 @@ def settings() -> Settings:
         host="127.0.0.1",
         port=8000,
         log_level="WARNING",
+        overpass_endpoint="http://upstream.invalid/api/interpreter",
         overpass_url="http://upstream.invalid/api/interpreter",
         overpass_timeout_s=0.1,
+        otlp_endpoint=None,
         cors_origins=["http://localhost:5173"],
     )
 
 
 @pytest.fixture
-def app(settings: Settings) -> FastAPI:
-    """A fresh FastAPI app per test (the lifespan opens its own httpx client)."""
-    return create_app(settings)
+def app(settings: Settings, fake_osm_client: FakeOsmClient) -> FastAPI:
+    """A fresh FastAPI app per test, pre-wired with the merged fixture client."""
+    app = create_app(settings)
+    app.state.osm_client = fake_osm_client
+    return app
 
 
 @pytest.fixture
 def client(app: FastAPI) -> Iterator[TestClient]:
-    """TestClient that runs the app's lifespan automatically.
-
-    Replaces the real httpx client in ``app.state`` with a stub so /readyz
-    never tries to open a real socket. Individual tests can swap the stub.
-    """
-    import contextlib
-
+    """TestClient that runs the app's lifespan automatically."""
     with TestClient(app) as c:
-        # Replace the live client with the stub for hermetic tests.
-        with contextlib.suppress(Exception):
-            c.app.state.osm_client.close()
-        c.app.state.osm_client = _StubOsmClient(reachable=True)
         yield c
 
 
 @pytest.fixture
-def stub_osm_client(client: TestClient) -> _StubOsmClient:
-    """Return the stub installed by the ``client`` fixture for assertions."""
-    stub = client.app.state.osm_client
-    assert isinstance(stub, _StubOsmClient)
-    return stub
+def make_client(
+    settings: Settings,
+) -> Callable[[FakeOsmClient], Iterator[TestClient]]:
+    """Factory that builds a :class:`TestClient` wired to a specific OSM client.
+
+    Used by per-scenario tests that need a client containing only a
+    single fixture file rather than the merged baseline.
+
+    Usage:
+
+    .. code-block:: python
+
+        with make_client(FakeOsmClient.from_fixture_file(path)) as c:
+            r = c.get("/validate?id=...")
+    """
+
+    @contextmanager
+    def _factory(osm_client: FakeOsmClient) -> Iterator[TestClient]:
+        app = create_app(settings)
+        app.state.osm_client = osm_client
+        with TestClient(app) as c:
+            yield c
+
+    return cast(
+        "Callable[[FakeOsmClient], Iterator[TestClient]]", _factory
+    )
 
 
 @pytest.fixture
