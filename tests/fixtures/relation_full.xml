@@ -1,0 +1,25 @@
+<osm version="0.6">
+  <relation id="445566" version="3" visible="true"
+            timestamp="2026-03-01T14:30:00Z" user="test" uid="1234">
+    <member type="way" ref="99887766" role="outer"/>
+    <member type="node" ref="1000000001" role=""/>
+    <tag k="type" v="multipolygon"/>
+    <tag k="landuse" v="residential"/>
+  </relation>
+  <way id="99887766" version="12" visible="true"
+       timestamp="2026-03-10T08:00:00Z" user="test" uid="1234">
+    <nd ref="1000000001"/>
+    <nd ref="1000000002"/>
+    <nd ref="1000000003"/>
+    <tag k="amenity" v="restaurant"/>
+  </way>
+  <node id="1000000001" version="3" visible="true"
+        timestamp="2026-03-09T06:00:00Z" user="test" uid="1234"
+        lat="47.3760" lon="8.5410"/>
+  <node id="1000000002" version="2" visible="true"
+        timestamp="2026-03-09T06:01:00Z" user="test" uid="1234"
+        lat="47.3770" lon="8.5420"/>
+  <node id="1000000003" version="5" visible="true"
+        timestamp="2026-03-11T14:30:00Z" user="test" uid="1234"
+        lat="47.3780" lon="8.5430"/>
+</osm>

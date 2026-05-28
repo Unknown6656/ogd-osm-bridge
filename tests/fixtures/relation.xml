@@ -1,0 +1,9 @@
+<osm version="0.6">
+  <relation id="445566" version="3" visible="true"
+            timestamp="2026-03-01T14:30:00Z" user="test" uid="1234">
+    <member type="way" ref="99887766" role="outer"/>
+    <member type="node" ref="1000000001" role=""/>
+    <tag k="type" v="multipolygon"/>
+    <tag k="landuse" v="residential"/>
+  </relation>
+</osm>
