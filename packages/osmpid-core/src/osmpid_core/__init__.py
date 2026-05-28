@@ -8,18 +8,35 @@ Public API surface:
 * :class:`MalformedOsmpidError` — raised by :func:`parse` on grammar violations.
 * :func:`parse` — string → :class:`PersistentId`.
 * :func:`serialize` — :class:`PersistentId` → string (round-trips).
+* :class:`OsmClient` — Protocol for OSM data-query backends.
+* :class:`OsmElement` — immutable snapshot of an OSM element as fetched
+  by an :class:`OsmClient`.
+* :class:`FakeOsmClient` — in-memory backend for tests.
+* :class:`OverpassClient` — Overpass-API backend (primary).
+* :class:`OsmApiClient` — ``api.openstreetmap.org`` backend (fallback).
 
-The package contains no I/O and pulls in no third-party dependencies at
-runtime. It is safe to import from constrained environments.
+The parser/model layer pulls in no third-party dependencies at runtime,
+so it remains safe to import from constrained environments. The
+``osm_client`` subpackage depends on ``httpx`` for the live backends, but
+the :class:`FakeOsmClient` itself only touches the standard library.
 """
 
 from osmpid_core.model import ElementType, PersistentId, Tag
+from osmpid_core.osm_client.base import OsmClient, OsmElement
+from osmpid_core.osm_client.fake import FakeOsmClient
+from osmpid_core.osm_client.osm_api import OsmApiClient
+from osmpid_core.osm_client.overpass import OverpassClient
 from osmpid_core.parser import MalformedOsmpidError, parse, serialize
 
 __version__ = "0.1.0"
 __all__ = [
     "ElementType",
+    "FakeOsmClient",
     "MalformedOsmpidError",
+    "OsmApiClient",
+    "OsmClient",
+    "OsmElement",
+    "OverpassClient",
     "PersistentId",
     "Tag",
     "__version__",
