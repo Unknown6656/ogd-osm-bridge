@@ -21,14 +21,14 @@ class Settings(BaseSettings):
     )
 
     host: str = "0.0.0.0"  # bind-all is intentional in container.
-    port: int = 8000
+    port: int = 4010
     log_level: str = "INFO"
 
     # Upstream OSM data source.
     # ``osm_backend`` selects the client implementation:
     #   "overpass" -> :class:`osmpid_core.OverpassClient` (default, batched)
     #   "osm_api"  -> :class:`osmpid_core.OsmApiClient` (one GET per element)
-    osm_backend: str = "overpass"
+    osm_backend: str = "osm_api"
 
     # ``overpass_endpoint`` is consumed by :class:`osmpid_core.OverpassClient`.
     overpass_endpoint: str = "https://overpass-api.de/api/interpreter"

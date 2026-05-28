@@ -37,9 +37,9 @@ def settings() -> Settings:
     """A deterministic settings instance for tests."""
     return Settings(
         host="127.0.0.1",
-        port=8000,
+        port=4010,
         log_level="WARNING",
-        osm_backend="overpass",
+        osm_backend="osm_api",
         overpass_endpoint="http://upstream.invalid/api/interpreter",
         overpass_url="http://upstream.invalid/api/interpreter",
         overpass_timeout_s=0.1,

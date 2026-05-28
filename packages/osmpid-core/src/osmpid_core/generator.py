@@ -23,9 +23,7 @@ from osmpid_core.osm_client.base import OsmClient, OsmElement
 __all__ = ["generate"]
 
 
-def _collect_children(
-    root: OsmElement, client: OsmClient
-) -> list[OsmElement]:
+def _collect_children(root: OsmElement, client: OsmClient) -> list[OsmElement]:
     """Return every transitively-reachable child of ``root`` (cycle-safe).
 
     Concrete :class:`OsmClient` backends (notably
@@ -76,18 +74,12 @@ def _normalise_tags(
         elif isinstance(entry, Tag):
             tag = entry
         else:
-            raise TypeError(
-                f"tags entries must be str or Tag, got {type(entry).__name__}"
-            )
+            raise TypeError(f"tags entries must be str or Tag, got {type(entry).__name__}")
         if tag.key in seen:
-            raise ValueError(
-                f"duplicate tag key {tag.key!r}; each key may appear at most once"
-            )
+            raise ValueError(f"duplicate tag key {tag.key!r}; each key may appear at most once")
         seen.add(tag.key)
         if tag.key not in current_tags:
-            raise ValueError(
-                f"tag key {tag.key!r} is not present on the current element"
-            )
+            raise ValueError(f"tag key {tag.key!r} is not present on the current element")
         if tag.value is not None and current_tags[tag.key] != tag.value:
             raise ValueError(
                 f"tag {tag.key}={tag.value!r} does not match current value "
@@ -134,13 +126,16 @@ def generate(
                     validity is enforced by :class:`PersistentId`'s
                     own ``__post_init__``.
     """
-    current = client.get_element(element_type, element_id)
-    if current is None:
-        raise ValueError(
-            f"element {element_type.value}/{element_id} does not exist"
-        )
+    batch = getattr(client, "get_element_and_children", None)
+    if callable(batch):
+        current, children = batch(element_type, element_id)
+    else:
+        current = client.get_element(element_type, element_id)
+        children = _collect_children(current, client) if current is not None else []
 
-    children = _collect_children(current, client)
+    if current is None:
+        raise ValueError(f"element {element_type.value}/{element_id} does not exist")
+
     child_ts = latest_child_timestamp(children) if children else None
 
     embedded_tags = _normalise_tags(tags, current.tags)

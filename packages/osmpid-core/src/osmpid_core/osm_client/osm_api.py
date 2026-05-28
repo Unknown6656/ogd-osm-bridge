@@ -78,9 +78,7 @@ class OsmApiClient:
     # Public API
     # ------------------------------------------------------------------
 
-    def get_element(
-        self, element_type: ElementType, element_id: int
-    ) -> OsmElement | None:
+    def get_element(self, element_type: ElementType, element_id: int) -> OsmElement | None:
         url = f"{self.endpoint}{element_type.value}/{element_id}.json"
         try:
             payload = self._get(url)
@@ -104,9 +102,7 @@ class OsmApiClient:
     def get_children(self, element: OsmElement) -> list[OsmElement]:
         if element.element_type is ElementType.NODE:
             return []
-        visited: set[tuple[ElementType, int]] = {
-            (element.element_type, element.element_id)
-        }
+        visited: set[tuple[ElementType, int]] = {(element.element_type, element.element_id)}
         out: list[OsmElement] = []
         # BFS over member refs. The OSM API has no batch recurse, so we
         # issue one GET per uniquely-visited reference.
@@ -123,6 +119,54 @@ class OsmApiClient:
             if child.member_refs:
                 queue.extend(child.member_refs)
         return out
+
+    def get_element_and_children(
+        self, element_type: ElementType, element_id: int
+    ) -> tuple[OsmElement | None, list[OsmElement]]:
+        """Fetch an element and all its descendants in a single OSM API call.
+
+        Uses the ``/full`` endpoint for ways and relations, which returns
+        the element plus every transitively reachable child in one response.
+        Nodes are fetched individually (they have no children).
+        """
+        if element_type is ElementType.NODE:
+            elem = self.get_element(element_type, element_id)
+            return elem, []
+
+        url = f"{self.endpoint}{element_type.value}/{element_id}/full.json"
+        try:
+            payload = self._get(url)
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in (404, 410):
+                return None, []
+            raise
+
+        raw_elements = payload.get("elements", []) or []
+        if not raw_elements:
+            return None, []
+
+        root_key = (element_type, element_id)
+        root: OsmElement | None = None
+        visited: set[tuple[ElementType, int]] = {root_key}
+        children: list[OsmElement] = []
+
+        for raw in raw_elements:
+            elem = _element_from_overpass(raw)
+            key = (elem.element_type, elem.element_id)
+            if key == root_key:
+                root = elem
+                continue
+            if key in visited:
+                continue
+            visited.add(key)
+            children.append(elem)
+
+        # Defensive: if the root was absent from the /full response,
+        # fall back to a dedicated lookup so callers get consistent results.
+        if root is None:
+            root = self.get_element(element_type, element_id)
+
+        return root, children
 
     # ------------------------------------------------------------------
     # Internal
@@ -143,10 +187,7 @@ class OsmApiClient:
             response.raise_for_status()
             data = response.json()
             if not isinstance(data, dict):
-                raise ValueError(
-                    "OSM API response was not a JSON object: "
-                    f"{type(data).__name__}"
-                )
+                raise ValueError(f"OSM API response was not a JSON object: {type(data).__name__}")
             return data
         assert last_response is not None
         last_response.raise_for_status()

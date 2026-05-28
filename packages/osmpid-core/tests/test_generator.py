@@ -83,6 +83,41 @@ class TestGenerateRelation3Level:
         assert pid.latest_child_timestamp == datetime(2026, 3, 20, 16, 0, 0, tzinfo=UTC)
 
 
+class _BatchFakeOsmClient:
+    """Wraps a FakeOsmClient and adds get_element_and_children for testing."""
+
+    def __init__(self, inner: FakeOsmClient) -> None:
+        self._inner = inner
+        self.calls: list[str] = []
+
+    def get_element(self, element_type: ElementType, element_id: int) -> object | None:
+        return self._inner.get_element(element_type, element_id)
+
+    def get_children(self, element: object) -> list[object]:
+        return self._inner.get_children(element)  # type: ignore[arg-type]
+
+    def get_element_and_children(
+        self, element_type: ElementType, element_id: int
+    ) -> tuple[object | None, list[object]]:
+        self.calls.append("get_element_and_children")
+        elem = self._inner.get_element(element_type, element_id)
+        if elem is None:
+            return None, []
+        children = self._inner.get_children(elem)
+        return elem, children
+
+
+class TestGenerateBatchPath:
+    def test_uses_get_element_and_children_when_available(self) -> None:
+        """When the client exposes get_element_and_children, generate()
+        should use it and skip the separate get_element + get_children calls."""
+        inner = _fake("way-with-children.json")
+        client = _BatchFakeOsmClient(inner)
+        pid = generate(ElementType.WAY, 99887766, client)  # type: ignore[arg-type]
+        assert pid.element_version == 12
+        assert "get_element_and_children" in client.calls
+
+
 class TestGenerateUnknown:
     def test_missing_element_raises_value_error(self) -> None:
         client = _fake("unknown-id.json")

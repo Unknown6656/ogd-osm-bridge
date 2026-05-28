@@ -104,9 +104,7 @@ class OverpassClient:
     # Public API
     # ------------------------------------------------------------------
 
-    def get_element(
-        self, element_type: ElementType, element_id: int
-    ) -> OsmElement | None:
+    def get_element(self, element_type: ElementType, element_id: int) -> OsmElement | None:
         query = f"[out:json];{element_type.value}({element_id});out meta;"
         payload = self._post(query)
         elements = payload.get("elements", []) or []
@@ -118,20 +116,13 @@ class OverpassClient:
         if element.element_type is ElementType.NODE:
             return []
         recurse = _recurse_operator(element.element_type)
-        query = (
-            f"[out:json];"
-            f"{element.element_type.value}({element.element_id});"
-            f"{recurse};"
-            f"out meta;"
-        )
+        query = f"[out:json];{element.element_type.value}({element.element_id});{recurse};out meta;"
         payload = self._post(query)
         raw_elements = payload.get("elements", []) or []
         # Cycle protection: track visited (type, id) pairs even though
         # Overpass de-duplicates per response — defensive in case a future
         # backend (or a malformed proxy) echoes the same element twice.
-        visited: set[tuple[ElementType, int]] = {
-            (element.element_type, element.element_id)
-        }
+        visited: set[tuple[ElementType, int]] = {(element.element_type, element.element_id)}
         out: list[OsmElement] = []
         for raw in raw_elements:
             child = _element_from_overpass(raw)
@@ -141,6 +132,49 @@ class OverpassClient:
             visited.add(key)
             out.append(child)
         return out
+
+    def get_element_and_children(
+        self, element_type: ElementType, element_id: int
+    ) -> tuple[OsmElement | None, list[OsmElement]]:
+        """Fetch an element and all its descendants in a single Overpass call.
+
+        Returns ``(None, [])`` when the element does not exist.
+        Nodes are returned with an empty child list (no network round-trip
+        for the recurse step).
+        """
+        if element_type is ElementType.NODE:
+            query = f"[out:json];{element_type.value}({element_id});out meta;"
+        else:
+            recurse = _recurse_operator(element_type)
+            query = f"[out:json];{element_type.value}({element_id});{recurse};out meta;"
+        payload = self._post(query)
+        raw_elements = payload.get("elements", []) or []
+        if not raw_elements:
+            return None, []
+
+        root_key = (element_type, element_id)
+        root: OsmElement | None = None
+        visited: set[tuple[ElementType, int]] = {root_key}
+        children: list[OsmElement] = []
+
+        for raw in raw_elements:
+            elem = _element_from_overpass(raw)
+            key = (elem.element_type, elem.element_id)
+            if key == root_key:
+                root = elem
+                continue
+            if key in visited:
+                continue
+            visited.add(key)
+            children.append(elem)
+
+        # If Overpass somehow omitted the root (e.g. proxy stripped it),
+        # fall back to a dedicated get_element call so callers always
+        # receive a consistent result.
+        if root is None:
+            root = self.get_element(element_type, element_id)
+
+        return root, children
 
     # ------------------------------------------------------------------
     # Internal
@@ -163,10 +197,7 @@ class OverpassClient:
             response.raise_for_status()
             data = response.json()
             if not isinstance(data, dict):
-                raise ValueError(
-                    "Overpass response was not a JSON object: "
-                    f"{type(data).__name__}"
-                )
+                raise ValueError(f"Overpass response was not a JSON object: {type(data).__name__}")
             return data
         # All retries exhausted on a retryable status.
         assert last_response is not None

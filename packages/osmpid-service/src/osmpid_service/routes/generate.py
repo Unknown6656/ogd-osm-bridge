@@ -6,6 +6,7 @@ Builds a fresh OSMPID for ``(type, id [, tags])`` using the core
 
 from __future__ import annotations
 
+import time
 from datetime import UTC, datetime
 
 import structlog
@@ -48,9 +49,7 @@ def _parse_tags_param(raw: str | None, core: object) -> tuple[object, ...]:
 
 _TYPE_QUERY = Query(..., description="OSM element type.")
 _ID_QUERY = Query(..., ge=1, description="OSM source-local numeric element id.")
-_TAGS_QUERY = Query(
-    None, description="Optional comma-separated tag list (URL-encoded)."
-)
+_TAGS_QUERY = Query(None, description="Optional comma-separated tag list (URL-encoded).")
 
 
 @router.get(
@@ -75,11 +74,19 @@ def generate_osmpid(
     parsed_tags = _parse_tags_param(tags, core)
 
     try:
+        t0 = time.perf_counter()
         pid = core.generate(
             core.ElementType(type.value),
             id,
             client,
             parsed_tags or None,
+        )
+        elapsed = time.perf_counter() - t0
+        log.info(
+            "generate_complete",
+            type=type.value,
+            id=id,
+            elapsed_ms=round(elapsed * 1000, 2),
         )
     except ValueError as exc:
         # ``osmpid_core.generate`` raises ``ValueError`` when the element
@@ -109,13 +116,7 @@ def generate_osmpid(
         element_id=pid.element_id,
         version=pid.element_version,
         latest_child_timestamp=(
-            _iso_z(pid.latest_child_timestamp)
-            if pid.latest_child_timestamp is not None
-            else None
+            _iso_z(pid.latest_child_timestamp) if pid.latest_child_timestamp is not None else None
         ),
-        tags=(
-            [Tag(key=t.key, value=t.value) for t in pid.tags]
-            if pid.tags
-            else None
-        ),
+        tags=([Tag(key=t.key, value=t.value) for t in pid.tags] if pid.tags else None),
     )
