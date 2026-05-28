@@ -1,18 +1,19 @@
 ---
 wp: B
 title: OSM Client (Data Query Services)
-status: not_started
-owner: unassigned
+status: done
+owner: wp-b-agent
 depends_on: [WP-0]
 blocks: [WP-C]
-started: null
-completed: null
+started: 2026-05-28T00:00:00Z
+completed: 2026-05-28T00:00:00Z
 blocker: null
 artifacts:
   - packages/osmpid-core/src/osmpid_core/osm_client/base.py
   - packages/osmpid-core/src/osmpid_core/osm_client/overpass.py
   - packages/osmpid-core/src/osmpid_core/osm_client/osm_api.py
   - packages/osmpid-core/src/osmpid_core/osm_client/fake.py
+  - docs/adr/0001-osm-backend-choice.md
 ---
 
 # WP-B — OSM Client (Data Query Services)
@@ -60,18 +61,21 @@ Notes:
 
 ## Tasks
 
-- [ ] Write ADR: `docs/adr/0001-osm-backend-choice.md` — Overpass primary, OSM API fallback.
-- [ ] Define `OsmElement` dataclass.
-- [ ] Define `OsmClient` Protocol in `base.py`.
-- [ ] Implement `fake.py` driven by a `dict[(type, id), OsmElement]`.
-- [ ] Implement `overpass.py` using `httpx` (async-capable, but expose sync API for v1).
-  - [ ] Endpoint configurable; default `https://overpass-api.de/api/interpreter`.
-  - [ ] Respect rate limits — exponential backoff on 429/504.
-  - [ ] Set descriptive User-Agent (required by Overpass etiquette).
-- [ ] Implement `osm_api.py` using `https://api.openstreetmap.org/api/0.6/`.
-- [ ] Cycle protection in recursive child queries (relations can self-reference).
-- [ ] Record fixtures for tests: `tests/fixtures/overpass/*.json`.
-- [ ] Tests against fake + recorded fixtures (use `respx` to mock httpx).
+- [x] Write ADR: `docs/adr/0001-osm-backend-choice.md` — Overpass primary, OSM API fallback.
+- [x] Define `OsmElement` dataclass.
+- [x] Define `OsmClient` Protocol in `base.py`.
+- [x] Implement `fake.py` driven by a `dict[(type, id), OsmElement]`.
+- [x] Implement `overpass.py` using `httpx` (async-capable, but expose sync API for v1).
+  - [x] Endpoint configurable; default `https://overpass-api.de/api/interpreter`.
+  - [x] Respect rate limits — exponential backoff on 429/504.
+  - [x] Set descriptive User-Agent (required by Overpass etiquette).
+- [x] Implement `osm_api.py` using `https://api.openstreetmap.org/api/0.6/`.
+- [x] Cycle protection in recursive child queries (relations can self-reference).
+- [~] Record fixtures for tests: `tests/fixtures/overpass/*.json`.
+  - Reused the WP-F corpus at `tests/fixtures/osm/*.json` (same Overpass JSON
+    schema). A dedicated `tests/fixtures/overpass/` directory would duplicate
+    that material, so the WP-F path is the single source of truth.
+- [x] Tests against fake + recorded fixtures (use `respx` to mock httpx).
 
 ## Acceptance Criteria
 
@@ -82,4 +86,9 @@ Notes:
 
 ## Progress Log
 
-<!-- Append entries here -->
+- 2026-05-28 (wp-b-agent): Implemented `osm_client` subpackage — Protocol +
+  `OverpassClient` + `OsmApiClient` + `FakeOsmClient`. Adopted Overpass as the
+  primary backend (ADR-0001, Accepted). Tests use `respx` to stub `httpx` and
+  drive off the WP-F fixture corpus. `mypy --strict` clean; `ruff check` clean;
+  full `osmpid-core` test suite 153 tests passing with **96.87 %** total
+  coverage (gate 92 %). All `osm_client/*` source modules ≥91 % line coverage.
