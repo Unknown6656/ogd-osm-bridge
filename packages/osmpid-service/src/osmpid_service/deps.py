@@ -3,11 +3,11 @@
 Exposes three injectables:
 
 * :func:`get_settings_dep` — request-scoped :class:`Settings`.
-* :func:`get_osm_client`   — an HTTP client used by ``/readyz`` (and, post-M3,
-  by the real ``osmpid_core`` validator/generator).
-* :func:`get_core`         — the OSMPID core API surface. Today this is the
-  in-package mock (:mod:`._mock_core`); at M3 it will be replaced with
-  ``import osmpid_core as core``.
+* :func:`get_osm_client`   — an :class:`osmpid_core.OsmClient` (Overpass-backed
+  in production, replaced with :class:`FakeOsmClient` in tests).
+* :func:`get_core`         — the ``osmpid_core`` module. Kept as an
+  injectable so tests can monkey-patch a subset of the API without having
+  to mutate the real package.
 """
 
 from __future__ import annotations
@@ -16,10 +16,10 @@ from collections.abc import Iterator
 from types import ModuleType
 from typing import Annotated
 
-import httpx
+import osmpid_core
 from fastapi import Depends, Request
+from osmpid_core.osm_client.base import OsmClient
 
-from . import _mock_core
 from .config import Settings, get_settings
 
 
@@ -38,13 +38,12 @@ def get_settings_dep(request: Request) -> Settings:
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 
 
-def get_osm_client(request: Request) -> httpx.Client:
-    """Return the shared :class:`httpx.Client` stashed on ``app.state``.
+def get_osm_client(request: Request) -> OsmClient:
+    """Return the shared :class:`OsmClient` stashed on ``app.state``.
 
-    The client is created in the app lifespan with a short timeout so
-    ``/readyz`` probes never hang. In tests, a duck-typed stub may be
-    swapped in — we only require ``head`` and ``close`` methods, not a
-    real :class:`httpx.Client`.
+    In production this is an :class:`osmpid_core.OverpassClient`; in tests
+    it's a :class:`osmpid_core.FakeOsmClient` constructed from the WP-F
+    fixture directory.
     """
     client = getattr(request.app.state, "osm_client", None)
     if client is None:  # pragma: no cover - defensive
@@ -52,18 +51,18 @@ def get_osm_client(request: Request) -> httpx.Client:
     return client  # type: ignore[no-any-return]
 
 
-OsmClientDep = Annotated[httpx.Client, Depends(get_osm_client)]
+OsmClientDep = Annotated[OsmClient, Depends(get_osm_client)]
 
 
 def get_core(request: Request) -> ModuleType:
-    """Return the OSMPID core module.
+    """Return the ``osmpid_core`` module.
 
-    Today: the in-package mock. At M3, swap ``_mock_core`` for the real
-    ``osmpid_core`` package and remove this indirection.
+    Kept indirectable through ``app.state.core`` so tests can swap in a
+    partial mock without touching the real package import.
     """
     core = getattr(request.app.state, "core", None)
     if core is None:
-        return _mock_core
+        return osmpid_core
     assert isinstance(core, ModuleType)
     return core
 

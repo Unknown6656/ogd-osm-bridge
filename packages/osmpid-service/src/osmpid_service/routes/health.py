@@ -2,17 +2,20 @@
 
 * ``/healthz`` — liveness, returns 200 unconditionally so Kubernetes/Compose
   can detect a hung process via TCP failure rather than logical state.
-* ``/readyz`` — readiness; probes the OSM upstream with a short timeout and
-  reports ``degraded`` + 503 when the upstream is unreachable.
+* ``/readyz`` — readiness; probes the OSM upstream by performing a single
+  cheap ``get_element`` lookup and reports ``degraded`` + 503 if any
+  exception is raised. With a :class:`FakeOsmClient` the probe always
+  succeeds (the lookup just returns ``None``), which is the desired
+  behaviour for hermetic tests.
 """
 
 from __future__ import annotations
 
-import httpx
 import structlog
 from fastapi import APIRouter, Response, status
+from osmpid_core.model import ElementType
 
-from ..deps import OsmClientDep, SettingsDep
+from ..deps import OsmClientDep
 from ..schemas import HealthResponse
 
 router = APIRouter(tags=["health"])
@@ -22,6 +25,7 @@ log = structlog.get_logger(__name__)
 @router.get(
     "/healthz",
     response_model=HealthResponse,
+    response_model_exclude_none=True,
     summary="Liveness probe.",
     operation_id="liveness",
 )
@@ -33,6 +37,7 @@ def liveness() -> HealthResponse:
 @router.get(
     "/readyz",
     response_model=HealthResponse,
+    response_model_exclude_none=True,
     summary="Readiness probe (verifies upstream OSM connectivity).",
     operation_id="readiness",
     responses={
@@ -44,15 +49,17 @@ def liveness() -> HealthResponse:
 )
 def readiness(
     response: Response,
-    settings: SettingsDep,
     client: OsmClientDep,
 ) -> HealthResponse:
-    """Probe Overpass with a 2 s timeout; degrade to 503 on any failure."""
+    """Probe the OSM client with a tiny lookup; degrade to 503 on failure."""
     try:
-        # A HEAD against the endpoint root is cheap and tells us the host is up.
-        # We DO NOT care about the HTTP status — only that the socket opened.
-        client.head(settings.overpass_url, timeout=settings.overpass_timeout_s)
-    except httpx.HTTPError as exc:
+        # A single cheap ``get_element`` is the canonical OsmClient probe:
+        # Fake clients return ``None`` for unknown ids (still success); the
+        # Overpass client performs a real round-trip and raises on a network
+        # or upstream-status failure. Either way no element is required for
+        # the probe to count as ``ok``.
+        client.get_element(ElementType.NODE, 1)
+    except Exception as exc:  # any failure means upstream is unhealthy
         log.warning("readyz_upstream_unreachable", error=str(exc))
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return HealthResponse(status="degraded", detail="Overpass unreachable")

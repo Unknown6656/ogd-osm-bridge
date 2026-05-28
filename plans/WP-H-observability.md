@@ -82,3 +82,16 @@ Make the service operable in production: structured logs, request tracing, Prome
   - Documentation: package README, runbook `docs/observability.md`, Grafana dashboard JSON placeholder `docs/dashboards/osmpid-service.json`.
   - Verification: `ruff check` clean, `mypy --strict` clean, `pytest --cov-fail-under=85` → **93.66%** coverage on 22 tests.
   - `/healthz` and `/readyz` deferred to WP-D since liveness/readiness probes need the Overpass client owned by the service package; the structured logging, tracing, and metrics they would emit are now ready.
+
+- **2026-05-28T16:30:00Z — M3-integration** — `osmpid-service` is now
+  instrumented through this package via a single
+  `osmpid_observability.instrument(app, service_name="osmpid-service", otlp_endpoint=settings.otlp_endpoint, log_level=settings.log_level)`
+  call in `osmpid_service.app.create_app`. The service-local
+  `middleware/request_id.py` was deleted in favour of
+  `osmpid_observability.RequestIDMiddleware`; `/metrics` is mounted by
+  `metrics_router()` from this package. Smoke test confirmed
+  `x-request-id` headers propagate end-to-end through the running
+  service (uvicorn factory launch + curl against `/healthz` and
+  `/validate`). Span exports run via the console exporter when
+  `OSMPID_OTLP_ENDPOINT` is unset (dev default); production wiring
+  to an OTLP collector is a single env-var flip.

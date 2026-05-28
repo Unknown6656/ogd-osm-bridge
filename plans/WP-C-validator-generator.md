@@ -137,3 +137,18 @@ Per-file coverage:
 * `osmpid_core/__init__.py` — 100%
 
 Cycle test on `relation-cycle.json` returns in well under 1 second.
+
+### 2026-05-28T16:30:00Z — M3-integration
+
+The HTTP service (WP-D) now consumes this package directly: the
+`_mock_core.py` shim in `packages/osmpid-service/` has been deleted and
+`routes/{validate,generate}.py` + `deps.py` import `parse`, `serialize`,
+`validate`, `generate`, `ElementType`, `Tag`, `PersistentId`,
+`ValidationStatus`, `ChangedReason`, `MalformedOsmpidError` from
+`osmpid_core`. The service exercises the real `validate(pid, client)` +
+`generate(type, id, client, tags)` paths in its test suite (34 cases)
+against WP-F fixtures via `FakeOsmClient.from_fixture_dir(...)`, and
+the smoke test at M3 confirmed the real `OverpassClient` against
+overpass-api.de returns the expected `unchanged` result for the
+canonical `node/2641352539@7` example without any code changes to
+this package.

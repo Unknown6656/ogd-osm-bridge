@@ -46,6 +46,7 @@ _ID_QUERY = Query(
     summary="Validate an OSMPID against current OSM state.",
     operation_id="validateOsmpid",
     response_model=ValidationResult,
+    response_model_exclude_none=True,
     responses={
         200: {"model": ValidationResult},
         422: {"model": ValidationResult, "description": "Malformed OSMPID."},
@@ -71,17 +72,18 @@ def validate_osmpid(
 
     # Build the body per contract: field presence depends on status.
     if result.status == core.ValidationStatus.UNCHANGED:
-        assert result.current_pid is not None
-        cpid = result.current_pid
+        # The real core's UNCHANGED result returns only ``latest_timestamp``;
+        # the stored PID *is* the current PID by definition. We surface the
+        # parsed input as the canonical persistent_id so callers can echo it.
         body = ValidationResult(
             status=ValidationStatus.UNCHANGED,
-            persistent_id=core.serialize(cpid),
-            element_type=cpid.element_type.value,
-            element_id=cpid.element_id,
-            version=cpid.element_version,
+            persistent_id=core.serialize(pid),
+            element_type=pid.element_type.value,
+            element_id=pid.element_id,
+            version=pid.element_version,
             latest_child_timestamp=(
-                _iso_z(cpid.latest_child_timestamp)
-                if cpid.latest_child_timestamp is not None
+                _iso_z(result.latest_timestamp)
+                if result.latest_timestamp is not None
                 else None
             ),
         )
@@ -97,9 +99,13 @@ def validate_osmpid(
             element_id=cpid.element_id,
             version=cpid.element_version,
             latest_child_timestamp=(
-                _iso_z(cpid.latest_child_timestamp)
-                if cpid.latest_child_timestamp is not None
-                else None
+                _iso_z(result.latest_timestamp)
+                if result.latest_timestamp is not None
+                else (
+                    _iso_z(cpid.latest_child_timestamp)
+                    if cpid.latest_child_timestamp is not None
+                    else None
+                )
             ),
             changed_reason=ChangedReason(
                 version_changed=cr.version_changed,
@@ -113,10 +119,8 @@ def validate_osmpid(
             element_type=pid.element_type.value,
             element_id=pid.element_id,
         )
-    elif result.status == core.ValidationStatus.UNKNOWN:
+    else:  # UNKNOWN
         body = ValidationResult(status=ValidationStatus.UNKNOWN)
-    else:  # pragma: no cover - mock never returns malformed from validate()
-        body = ValidationResult(status=ValidationStatus(result.status.value))
 
     if result.latest_timestamp is not None:
         response.headers["Last-Modified"] = _format_http_date(result.latest_timestamp)

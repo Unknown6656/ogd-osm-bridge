@@ -58,6 +58,7 @@ _TAGS_QUERY = Query(
     summary="Generate an OSMPID for a given OSM element.",
     operation_id="generateOsmpid",
     response_model=GenerateResponse,
+    response_model_exclude_none=True,
     responses={
         404: {"description": "Referenced OSM object does not exist."},
         422: {"description": "Invalid query parameters."},
@@ -80,14 +81,26 @@ def generate_osmpid(
             client,
             parsed_tags or None,
         )
-    except LookupError as exc:
-        log.info("generate_not_found", type=type.value, id=id, error=str(exc))
+    except ValueError as exc:
+        # ``osmpid_core.generate`` raises ``ValueError`` when the element
+        # does not exist on the upstream — the SPECS §5 "Unknown" case at
+        # generation time. Tag validation errors also surface as
+        # ``ValueError``; the contract maps both to 404 (the only
+        # ``generate`` failure mode that is not a 422 query-param error).
+        message = str(exc)
+        if "does not exist" in message:
+            log.info("generate_not_found", type=type.value, id=id, error=message)
+            return JSONResponse(
+                status_code=404,
+                content={
+                    "error": "not_found",
+                    "detail": f"OSM object not found: {type.value}/{id}",
+                },
+            )
+        log.info("generate_bad_tags", type=type.value, id=id, error=message)
         return JSONResponse(
-            status_code=404,
-            content={
-                "error": "not_found",
-                "detail": f"OSM object not found: {type.value}/{id}",
-            },
+            status_code=422,
+            content={"error": "invalid_tags", "detail": message},
         )
 
     return GenerateResponse(

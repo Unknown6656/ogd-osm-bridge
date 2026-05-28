@@ -1,7 +1,7 @@
 """Configuration via :mod:`pydantic_settings`.
 
 All knobs are environment-driven with ``OSMPID_`` prefix; defaults are sane
-for local dev (port 8000, Overpass mock at ``localhost:1080``).
+for local dev (port 8000, Overpass public endpoint).
 """
 
 from __future__ import annotations
@@ -24,9 +24,18 @@ class Settings(BaseSettings):
     port: int = 8000
     log_level: str = "INFO"
 
-    # Upstream OSM data source (Overpass for now; might switch to OSM API).
-    overpass_url: str = "http://localhost:1080/api/interpreter"
-    overpass_timeout_s: float = 2.0
+    # Upstream OSM data source.
+    # ``overpass_endpoint`` is consumed by :class:`osmpid_core.OverpassClient`.
+    overpass_endpoint: str = "https://overpass-api.de/api/interpreter"
+    overpass_timeout_s: float = 30.0
+
+    # Legacy alias used by /readyz to do a cheap upstream socket probe.
+    # Defaults to the same host as ``overpass_endpoint``.
+    overpass_url: str = "https://overpass-api.de/api/interpreter"
+
+    # Observability — OTLP collector endpoint. ``None`` falls back to the
+    # console span exporter (dev default).
+    otlp_endpoint: str | None = None
 
     # CORS origins permitted for browser clients (UI dev origin by default).
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])

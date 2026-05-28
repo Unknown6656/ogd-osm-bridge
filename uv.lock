@@ -1202,6 +1202,8 @@ source = { editable = "packages/osmpid-service" }
 dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "osmpid-core" },
+    { name = "osmpid-observability" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pyyaml" },
@@ -1222,6 +1224,8 @@ test = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.27" },
+    { name = "osmpid-core", editable = "packages/osmpid-core" },
+    { name = "osmpid-observability", editable = "packages/osmpid-observability" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "pydantic-settings", specifier = ">=2.6" },
     { name = "pytest", marker = "extra == 'test'", specifier = ">=8.3" },
