@@ -1,0 +1,103 @@
+{
+  "version": 0.6,
+  "generator": "captured-fixture",
+  "osm3s": {
+    "timestamp_osm_base": "2026-03-01T14:30:00Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "relation",
+      "id": 445566,
+      "version": 3,
+      "timestamp": "2026-02-10T07:00:00Z",
+      "changeset": 146600100,
+      "user": "fixture-user",
+      "uid": 1004,
+      "visible": true,
+      "members": [
+        {"type": "way", "ref": 99887766, "role": "outer"},
+        {"type": "node", "ref": 2641352539, "role": "label"}
+      ],
+      "tags": {
+        "type": "multipolygon",
+        "name": "Example Multipolygon"
+      }
+    },
+    {
+      "type": "way",
+      "id": 99887766,
+      "version": 12,
+      "timestamp": "2026-02-20T14:05:00Z",
+      "visible": true,
+      "nodes": [
+        1111111101,
+        1111111102,
+        1111111103,
+        1111111104
+      ],
+      "tags": {
+        "amenity": "restaurant",
+        "name": "Example Restaurant"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2641352539,
+      "version": 7,
+      "timestamp": "2026-03-01T14:30:00Z",
+      "visible": true,
+      "lat": 47.224312,
+      "lon": 8.817045,
+      "tags": {
+        "amenity": "bar"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1111111101,
+      "version": 3,
+      "timestamp": "2026-02-15T09:00:00Z",
+      "visible": true,
+      "lat": 47.224,
+      "lon": 8.817
+    },
+    {
+      "type": "node",
+      "id": 1111111102,
+      "version": 5,
+      "timestamp": "2026-03-01T12:00:00Z",
+      "visible": true,
+      "lat": 47.2241,
+      "lon": 8.8171
+    },
+    {
+      "type": "node",
+      "id": 1111111103,
+      "version": 2,
+      "timestamp": "2026-02-28T16:30:00Z",
+      "visible": true,
+      "lat": 47.2242,
+      "lon": 8.8172
+    },
+    {
+      "type": "node",
+      "id": 1111111104,
+      "version": 4,
+      "timestamp": "2026-02-25T10:00:00Z",
+      "visible": true,
+      "lat": 47.2243,
+      "lon": 8.8173
+    }
+  ],
+  "_meta": {
+    "scenario": "relation-2level",
+    "description": "Relation with one way and one node member (2-level: relation -> way -> nodes, and relation -> node). Latest child timestamp across the entire tree is 2026-03-01T14:30:00Z (node 2641352539, member of the relation).",
+    "expected_osmpid": "relation/445566@3;2026-03-01T14:30:00Z",
+    "expected_latest_child_timestamp": "2026-03-01T14:30:00Z",
+    "expected_status": "unchanged",
+    "handcrafted": false,
+    "source": "overpass-api.de",
+    "refreshed_at": null
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "scenario": "tag-vs-version-conflict",
+  "description": "Way's version was bumped AND the watched 'amenity' tag was removed in the same edit. Both version_changed and tag_changed MUST be true in the response. Demonstrates that changed_reason is an object-of-booleans, not a single enum.",
+  "stored_osmpid": "way/99887766@12;2026-03-10T08:00:00Z?amenity",
+  "current_osm": {
+    "version": 0.6,
+    "generator": "captured-fixture",
+    "elements": [
+      {
+        "type": "way",
+        "id": 99887766,
+        "version": 13,
+        "timestamp": "2026-04-09T09:20:00Z",
+        "visible": true,
+        "nodes": [1111111101, 1111111102, 1111111103, 1111111104],
+        "tags": {"name": "Example Restaurant", "building": "yes"}
+      },
+      {"type": "node", "id": 1111111101, "version": 3, "timestamp": "2026-02-15T09:00:00Z", "visible": true, "lat": 47.224, "lon": 8.817},
+      {"type": "node", "id": 1111111102, "version": 5, "timestamp": "2026-03-01T12:00:00Z", "visible": true, "lat": 47.2241, "lon": 8.8171},
+      {"type": "node", "id": 1111111103, "version": 2, "timestamp": "2026-03-10T08:00:00Z", "visible": true, "lat": 47.2242, "lon": 8.8172},
+      {"type": "node", "id": 1111111104, "version": 4, "timestamp": "2026-02-28T16:30:00Z", "visible": true, "lat": 47.2243, "lon": 8.8173}
+    ]
+  },
+  "expected_validation_result": {
+    "status": "changed",
+    "persistent_id": "way/99887766@13;2026-03-10T08:00:00Z",
+    "element_type": "way",
+    "element_id": 99887766,
+    "version": 13,
+    "latest_child_timestamp": "2026-03-10T08:00:00Z",
+    "changed_reason": {
+      "version_changed": true,
+      "child_changed": false,
+      "tag_changed": true
+    }
+  }
+}
