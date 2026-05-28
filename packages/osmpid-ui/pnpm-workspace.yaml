@@ -1,0 +1,5 @@
+# pnpm 11 uses `allowBuilds` to whitelist packages whose postinstall scripts
+# may run. Without this, vite's esbuild dependency cannot install its native
+# binary and `vite build` fails.
+allowBuilds:
+  esbuild: true

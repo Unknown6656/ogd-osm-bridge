@@ -165,7 +165,7 @@ The response always includes a `Last-Modified` header with the computed max-time
 // Changed: 
 {
   "status": "changed",
-  "permanent_id": "node/2641352539@8;2026-03-28T14:22:00Z;amenity",
+  "permanent_id": "node/2641352539@8;2026-03-28T14:22:00Z?amenity",
   "element_type": "node",
   "element_id": 2641352539,
   "version": 8,
