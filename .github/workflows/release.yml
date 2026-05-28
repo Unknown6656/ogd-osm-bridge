@@ -1,0 +1,209 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "core-v*"
+      - "service-v*"
+      - "ui-v*"
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    name: detect package from tag
+    runs-on: ubuntu-latest
+    outputs:
+      package: ${{ steps.parse.outputs.package }}
+      version: ${{ steps.parse.outputs.version }}
+    steps:
+      - name: Parse tag
+        id: parse
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          case "$TAG" in
+            core-v*)    PKG=core;    VER="${TAG#core-v}" ;;
+            service-v*) PKG=service; VER="${TAG#service-v}" ;;
+            ui-v*)      PKG=ui;      VER="${TAG#ui-v}" ;;
+            *) echo "unknown tag $TAG" >&2; exit 1 ;;
+          esac
+          echo "package=$PKG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Releasing $PKG @ $VER"
+
+  # ---------------------------------------------------------------------------
+  # CORE: PyPI trusted publishing (OIDC, no token required once configured).
+  # TODO: register this workflow as a trusted publisher on PyPI:
+  #   https://docs.pypi.org/trusted-publishers/
+  # Project name: osmpid-core ; workflow filename: release.yml ; env: pypi
+  # ---------------------------------------------------------------------------
+  release-core:
+    name: publish osmpid-core to PyPI
+    needs: detect
+    if: needs.detect.outputs.package == 'core'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/osmpid-core
+    permissions:
+      id-token: write # OIDC for PyPI trusted publishing
+      contents: read
+    defaults:
+      run:
+        working-directory: packages/osmpid-core
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python + uv
+        uses: ./.github/actions/setup-python-uv
+        with:
+          python-version: "3.12"
+          working-directory: packages/osmpid-core
+
+      - name: Build sdist + wheel
+        run: uv build
+
+      - name: Publish to PyPI (trusted publishing)
+        # TODO: ensure the `pypi` environment in repo settings restricts to
+        # protected tags (`core-v*`).
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: packages/osmpid-core/dist/
+
+  # ---------------------------------------------------------------------------
+  # SERVICE: build multi-arch image, push to GHCR, sign with cosign (keyless).
+  # TODO: nothing extra needed for GHCR — uses GITHUB_TOKEN. For other
+  # registries, add ${{ secrets.REGISTRY_TOKEN }}.
+  # ---------------------------------------------------------------------------
+  release-service:
+    name: build + push + sign osmpid-service
+    needs: detect
+    if: needs.detect.outputs.package == 'service'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push to GHCR
+      id-token: write # cosign keyless OIDC
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/osmpid-service
+          tags: |
+            type=raw,value=${{ needs.detect.outputs.version }}
+            type=raw,value=latest
+            type=sha
+
+      - name: Build and push image (multi-arch)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: packages/osmpid-service/Dockerfile
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: true
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign image (keyless)
+        # TODO: requires Fulcio / Rekor (default sigstore public infra).
+        # For private/air-gapped, replace with key-based: cosign sign --key ...
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          echo "$TAGS" | while IFS= read -r tag; do
+            [ -z "$tag" ] && continue
+            cosign sign --yes "${tag}@${DIGEST}"
+          done
+
+      - name: Generate SBOM (syft)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ghcr.io/${{ github.repository_owner }}/osmpid-service@${{ steps.build.outputs.digest }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+
+      - name: Attach SBOM to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: sbom.spdx.json
+          tag_name: ${{ github.ref_name }}
+
+  # ---------------------------------------------------------------------------
+  # UI: build static bundle, attach to GitHub Release.
+  # TODO: if publishing to a CDN, add ${{ secrets.CDN_TOKEN }} here.
+  # ---------------------------------------------------------------------------
+  release-ui:
+    name: build + release osmpid-ui bundle
+    needs: detect
+    if: needs.detect.outputs.package == 'ui'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create release + upload assets
+    defaults:
+      run:
+        working-directory: packages/osmpid-ui
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+          cache-dependency-path: packages/osmpid-ui/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Package bundle
+        run: |
+          tar -czf "osmpid-ui-${{ needs.detect.outputs.version }}.tar.gz" -C dist .
+          sha256sum "osmpid-ui-${{ needs.detect.outputs.version }}.tar.gz" \
+            > "osmpid-ui-${{ needs.detect.outputs.version }}.tar.gz.sha256"
+
+      - name: Create GitHub Release with bundle
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: |
+            packages/osmpid-ui/osmpid-ui-${{ needs.detect.outputs.version }}.tar.gz
+            packages/osmpid-ui/osmpid-ui-${{ needs.detect.outputs.version }}.tar.gz.sha256
+          generate_release_notes: true

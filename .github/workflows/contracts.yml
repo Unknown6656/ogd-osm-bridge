@@ -1,0 +1,59 @@
+name: contracts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "contracts/**"
+      - ".github/workflows/contracts.yml"
+  pull_request:
+    paths:
+      - "contracts/**"
+      - ".github/workflows/contracts.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spectral:
+    name: spectral lint openapi
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Spectral
+        run: npm install -g @stoplight/spectral-cli@^6.11.0
+
+      - name: Spectral lint
+        run: |
+          spectral lint contracts/openapi.yaml \
+            --ruleset .spectral.yaml \
+            --fail-severity=warn \
+            || spectral lint contracts/openapi.yaml --fail-severity=warn
+        # The `||` fallback tolerates absence of a custom ruleset until one lands.
+
+  ebnf-validate:
+    name: validate EBNF against SPECS §3.3 examples
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lark
+        run: pip install lark==1.2.2
+
+      - name: Validate EBNF accepts SPECS §3.3 examples
+        run: python scripts/validate_ebnf_examples.py

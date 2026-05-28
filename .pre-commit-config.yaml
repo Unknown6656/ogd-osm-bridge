@@ -1,0 +1,62 @@
+# Run with: pre-commit install && pre-commit run --all-files
+# See https://pre-commit.com/ for hook configuration.
+
+default_install_hook_types: [pre-commit, commit-msg]
+default_language_version:
+  python: python3.12
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: no-commit-to-branch
+        args: [--branch, main]
+      - id: mixed-line-ending
+        args: [--fix=lf]
+
+  - repo: https://github.com/Lucas-C/pre-commit-hooks
+    rev: v1.5.5
+    hooks:
+      - id: forbid-crlf
+      - id: remove-crlf
+
+  # Block merge commits from landing on shared branches.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: no-commit-to-branch
+        name: no-merge-commit (block merge commits)
+        stages: [commit-msg]
+        args: []
+        entry: bash -c 'if git rev-parse -q --verify MERGE_HEAD >/dev/null; then echo "Merge commits are not allowed on this branch." >&2; exit 1; fi'
+        language: system
+        pass_filenames: false
+
+  # Python: ruff format + check (replaces black + flake8 + isort).
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.7.4
+    hooks:
+      - id: ruff-format
+      - id: ruff
+        args: [--fix, --exit-non-zero-on-fix]
+
+  # Prettier for yaml / md / json (excludes pnpm/uv lockfiles).
+  - repo: https://github.com/pre-commit/mirrors-prettier
+    rev: v4.0.0-alpha.8
+    hooks:
+      - id: prettier
+        types_or: [yaml, markdown, json]
+        exclude: |
+          (?x)^(
+            .*\.min\.(js|css)|
+            packages/.*/pnpm-lock\.yaml|
+            .*/uv\.lock|
+            CHANGELOG\.md
+          )$
