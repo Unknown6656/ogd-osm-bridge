@@ -1,0 +1,39 @@
+services:
+  api:
+    image: registry.gitlab.com/geometalab/ogd-osm-bridge/osmpid-service:latest
+    container_name: api
+    networks:
+      - osmpid
+      - traefik
+    environment:
+      OSMPID_OSM_BACKEND: osm_api
+      OSMPID_OSM_API_ENDPOINT: "https://api.openstreetmap.org/api/0.6/"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.osmpid.rule=Host(`api.osmpid.infs.ai`)"
+      - "traefik.http.routers.osmpid.entrypoints=websecure"
+      - "traefik.http.routers.osmpid.tls.certresolver=myresolver"
+      - "traefik.http.services.osmpid.loadbalancer.server.port=8000"
+      - "traefik.docker.network=traefik"
+
+  ui:
+    image: registry.gitlab.com/geometalab/ogd-osm-bridge/osmpid_ui:latest
+    networks:
+      - osmpid
+      - traefik
+    environment:
+      OSMPID_API_BASE: https://api.osmpid.infs.ai
+    depends_on:
+      - api
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.osmpid-ui.rule=Host(`osmpid.infs.ai`)"
+      - "traefik.http.routers.osmpid-ui.entrypoints=websecure"
+      - "traefik.http.routers.osmpid-ui.tls.certresolver=myresolver"
+      - "traefik.http.services.osmpid-ui.loadbalancer.server.port=3000"
+      - "traefik.docker.network=traefik"
+
+networks:
+  osmpid: {}
+  traefik:
+    external: true
