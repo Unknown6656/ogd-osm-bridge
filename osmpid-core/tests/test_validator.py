@@ -393,6 +393,29 @@ class TestValidatorWalkChildrenDedup:
         assert result.status is ValidationStatus.UNCHANGED
 
 
+class TestValidatorStoredVersionAheadOfLive:
+    """SPECS §5: a stored ``element_version`` higher than the live version
+    can't describe a real OSM state, so the validator returns ``UNKNOWN``
+    rather than reporting it as a normal version change."""
+
+    def test_stored_version_higher_than_live_returns_unknown(self) -> None:
+        ts = datetime(2026, 1, 1, tzinfo=UTC)
+        node = OsmElement(
+            element_type=ElementType.NODE,
+            element_id=42,
+            version=3,
+            timestamp=ts,
+            visible=True,
+        )
+        client = FakeOsmClient({(node.element_type, node.element_id): node})
+        pid = _node_pid(42, 99)
+        result = validate(pid, client)
+        assert result.status is ValidationStatus.UNKNOWN
+        assert result.changed_reason is None
+        assert result.current_pid is None
+        assert result.latest_timestamp is None
+
+
 class TestValidatorIsProtocolCompatible:
     """Light typing sanity: ``validate`` accepts any OsmClient-shaped object."""
 

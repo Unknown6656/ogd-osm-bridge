@@ -26,6 +26,8 @@ def validate(pid: PersistentId, client: OsmClient) -> ValidationResult:
     current, children = client.get_element_and_children(pid.element_type, pid.element_id)
     if current is None:
         return ValidationResult(status=ValidationStatus.UNKNOWN)
+    if pid.element_version > current.version:
+        return ValidationResult(status=ValidationStatus.UNKNOWN)
     if not current.visible:
         return ValidationResult(
             status=ValidationStatus.DELETED,
