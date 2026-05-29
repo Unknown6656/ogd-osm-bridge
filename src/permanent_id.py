@@ -28,21 +28,21 @@ class OSMPermanentID:
 
     def __init__(
             self: 'OSMPermanentID',
-            element_type: OSMElementType,
-            osm_id: int,
-            version_number: int,
-            timestamp: datetime.datetime | None = None,
+            type: OSMElementType,
+            id: int,
+            version: int,
+            lastest_child_timestamp: datetime.datetime | None = None,
             tags: dict[str, str | None] = {}
     ) -> None:
-        self.element_type: OSMElementType = element_type
-        self.osm_id: int = osm_id
-        self.version_number: int = version_number
-        self.timestamp: datetime.datetime | None = timestamp
+        self.type: OSMElementType = type
+        self.id: int = id
+        self.version: int = version
+        self.latest_child_timestamp: datetime.datetime | None = lastest_child_timestamp
         self.tags: dict[str, str | None] = tags or {}
 
     def __str__(self: 'OSMPermanentID') -> str:
         tag_str: str = '&'.join(urllib.parse.quote(k) + (f"={urllib.parse.quote(v)}" if v is not None else "") for k, v in self.tags.items())
-        date_str: str = self.timestamp.strftime("%Y-%m-%dT%H:%M:%SZ") if self.timestamp else ""
+        date_str: str = self.latest_child_timestamp.strftime("%Y-%m-%dT%H:%M:%SZ") if self.latest_child_timestamp else ""
 
         if date_str:
             date_str = ';' + date_str
@@ -50,7 +50,7 @@ class OSMPermanentID:
         if tag_str:
             tag_str = '?' + tag_str
 
-        return f"{self.element_type.value}/{self.osm_id}@{self.version_number}{date_str}{tag_str}"
+        return f"{self.type.value}/{self.id}@{self.version}{date_str}{tag_str}"
 
     def __repr__(self: 'OSMPermanentID') -> str: return self.__str__()
 
@@ -81,13 +81,10 @@ class OSMPermanentID:
                     tags[urllib.parse.unquote(tag)] = None
 
         return OSMPermanentID(
-            element_type=OSMElementType(type_str),
-            osm_id=int(osm_id_str),
-            version_number=int(version_str),
-            timestamp=timestamp,
+            type=OSMElementType(type_str),
+            id=int(osm_id_str),
+            version=int(version_str),
+            lastest_child_timestamp=timestamp,
             tags=tags
         )
 
-
-ospid: OSMPermanentID | None = OSMPermanentID.parse("node/2641352539@7?amenity=bar&building&name=key%61value")
-print(ospid)
