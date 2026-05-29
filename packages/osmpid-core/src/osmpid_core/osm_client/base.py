@@ -57,23 +57,6 @@ class OsmElement:
 class OsmClient(Protocol):
     """Read-only view of OSM data, backend-agnostic."""
 
-    def get_element(
-        self, element_type: ElementType, element_id: int
-    ) -> OsmElement | None:
-        """Return the current element, or ``None`` if it does not exist.
-
-        Soft-deleted elements come back with ``visible=False``.
-        """
-        ...
-
-    def get_children(self, element: OsmElement) -> list[OsmElement]:
-        """Return every transitively-reachable descendant of ``element``.
-
-        Empty for nodes. Implementations must guard against cycles in
-        relation graphs.
-        """
-        ...
-
     def get_element_and_children(
         self, element_type: ElementType, element_id: int
     ) -> tuple[OsmElement | None, list[OsmElement]]:

@@ -12,7 +12,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from osmpid_core.osm_client.osm_api import OsmApiClient
 from osmpid_core.osm_client.overpass import OverpassClient
-from osmpid_observability import instrument
 
 from . import __version__
 from .config import Settings, get_settings
@@ -75,14 +74,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.osm_client = None
-
-    instrument(
-        app,
-        service_name="osmpid-service",
-        otlp_endpoint=settings.otlp_endpoint,
-        log_level=settings.log_level,
-        json_logs=True,
-    )
 
     app.add_middleware(
         CORSMiddleware,

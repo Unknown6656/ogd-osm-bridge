@@ -1,9 +1,8 @@
 """``api.openstreetmap.org`` (OSM API 0.6) backed :class:`OsmClient`.
 
-Fallback for when authoritative-canon data is needed. OSM API has no
-``recurse`` operator, so :meth:`get_children` walks the member graph one
-GET at a time; :meth:`get_element_and_children` uses ``/full`` to fetch a
-way or relation plus all descendants in one call.
+Fallback for when authoritative-canon data is needed. Ways and relations are
+fetched in one call via ``/full``; nodes use the typed single-element URL
+because OSM API has no ``/full`` for nodes.
 """
 
 from __future__ import annotations
@@ -61,50 +60,19 @@ class OsmApiClient:
     def __exit__(self, *_: object) -> None:
         self.close()
 
-    def get_element(self, element_type: ElementType, element_id: int) -> OsmElement | None:
-        url = f"{self.endpoint}{element_type.value}/{element_id}.json"
-        try:
-            payload = self._get(url)
-        except httpx.HTTPStatusError as exc:
-            # 410 (hard-deleted) is treated as Unknown; the /history endpoint
-            # would be required to surface it as Deleted, which is out of scope.
-            if exc.response.status_code in (404, 410):
-                return None
-            raise
-        elements = payload.get("elements", []) or []
-        if not elements:
-            return None
-        return element_from_overpass(elements[0])
-
-    def get_children(self, element: OsmElement) -> list[OsmElement]:
-        if element.element_type is ElementType.NODE:
-            return []
-        visited: set[tuple[ElementType, int]] = {(element.element_type, element.element_id)}
-        out: list[OsmElement] = []
-        queue: list[tuple[ElementType, int]] = list(element.member_refs)
-        while queue:
-            ref = queue.pop(0)
-            if ref in visited:
-                continue
-            visited.add(ref)
-            child = self.get_element(*ref)
-            if child is None:
-                continue
-            out.append(child)
-            if child.member_refs:
-                queue.extend(child.member_refs)
-        return out
-
     def get_element_and_children(
         self, element_type: ElementType, element_id: int
     ) -> tuple[OsmElement | None, list[OsmElement]]:
         if element_type is ElementType.NODE:
-            return self.get_element(element_type, element_id), []
+            url = f"{self.endpoint}{element_type.value}/{element_id}.json"
+        else:
+            url = f"{self.endpoint}{element_type.value}/{element_id}/full.json"
 
-        url = f"{self.endpoint}{element_type.value}/{element_id}/full.json"
         try:
             payload = self._get(url)
         except httpx.HTTPStatusError as exc:
+            # 410 (hard-deleted) is treated as Unknown; surfacing it as Deleted
+            # would require the /history endpoint, which is out of scope.
             if exc.response.status_code in (404, 410):
                 return None, []
             raise
@@ -113,10 +81,10 @@ class OsmApiClient:
         if not raw_elements:
             return None, []
 
-        root, children = split_root_and_children(raw_elements, (element_type, element_id))
-        if root is None:
-            root = self.get_element(element_type, element_id)
-        return root, children
+        if element_type is ElementType.NODE:
+            return element_from_overpass(raw_elements[0]), []
+
+        return split_root_and_children(raw_elements, (element_type, element_id))
 
     def _get(self, url: str) -> dict[str, Any]:
         last_response: httpx.Response | None = None
