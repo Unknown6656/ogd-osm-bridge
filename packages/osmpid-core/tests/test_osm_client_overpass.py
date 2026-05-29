@@ -60,85 +60,47 @@ class TestProtocolConformance:
         assert isinstance(client, OsmClient)
 
 
-class TestGetElement:
+class TestGetElementAndChildren:
     @respx.mock
     def test_parses_baseline_node(self, overpass: OverpassClient) -> None:
         respx.post(DEFAULT_ENDPOINT).mock(
             return_value=httpx.Response(200, json=_fixture("node-2641352539.json"))
         )
-        elem = overpass.get_element(ElementType.NODE, 2641352539)
-        assert elem is not None
-        assert elem.element_id == 2641352539
-        assert elem.version == 7
-        assert elem.tags == {"amenity": "bar", "name": "Example Bar"}
+        root, children = overpass.get_element_and_children(ElementType.NODE, 2641352539)
+        assert root is not None
+        assert root.element_id == 2641352539
+        assert root.version == 7
+        assert root.tags == {"amenity": "bar", "name": "Example Bar"}
+        assert children == []
 
     @respx.mock
     def test_unknown_id_returns_none(self, overpass: OverpassClient) -> None:
         respx.post(DEFAULT_ENDPOINT).mock(
             return_value=httpx.Response(200, json=_fixture("unknown-id.json"))
         )
-        assert overpass.get_element(ElementType.NODE, 999999999999) is None
+        root, children = overpass.get_element_and_children(ElementType.NODE, 999999999999)
+        assert root is None
+        assert children == []
 
     @respx.mock
     def test_deleted_node_visible_false(self, overpass: OverpassClient) -> None:
         respx.post(DEFAULT_ENDPOINT).mock(
             return_value=httpx.Response(200, json=_fixture("node-deleted-example.json"))
         )
-        elem = overpass.get_element(ElementType.NODE, 1234567890)
-        assert elem is not None
-        assert elem.visible is False
+        root, _ = overpass.get_element_and_children(ElementType.NODE, 1234567890)
+        assert root is not None
+        assert root.visible is False
 
     @respx.mock
     def test_user_agent_header_is_sent(self, overpass: OverpassClient) -> None:
         route = respx.post(DEFAULT_ENDPOINT).mock(
             return_value=httpx.Response(200, json=_fixture("node-2641352539.json"))
         )
-        overpass.get_element(ElementType.NODE, 2641352539)
+        overpass.get_element_and_children(ElementType.NODE, 2641352539)
         assert route.called
         sent = route.calls.last.request
         assert sent.headers["User-Agent"].startswith("osmpid/")
 
-
-class TestGetChildren:
-    @respx.mock
-    def test_way_recurse_returns_member_nodes(self, overpass: OverpassClient) -> None:
-        respx.post(DEFAULT_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=_fixture("way-with-children.json"))
-        )
-        # Build the parent way via get_element first.
-        respx.post(DEFAULT_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=_fixture("way-with-children.json"))
-        )
-        way = overpass.get_element(ElementType.WAY, 99887766)
-        assert way is not None
-        children = overpass.get_children(way)
-        # The fixture echoes the way plus 4 nodes; the parent is filtered
-        # out by the visited-set.
-        assert {c.element_id for c in children} == {
-            1111111101,
-            1111111102,
-            1111111103,
-            1111111104,
-        }
-
-    @respx.mock
-    def test_node_short_circuits_without_http(self, overpass: OverpassClient) -> None:
-        route = respx.post(DEFAULT_ENDPOINT).mock(
-            return_value=httpx.Response(200, json={"elements": []})
-        )
-        elem_payload = _fixture("node-2641352539.json")
-        # Build a node via a single fetch.
-        respx.post(DEFAULT_ENDPOINT).mock(return_value=httpx.Response(200, json=elem_payload))
-        node = overpass.get_element(ElementType.NODE, 2641352539)
-        assert node is not None
-        # Reset the route counter, then call get_children — no HTTP call
-        # should fire because nodes have no children.
-        route.reset()
-        assert overpass.get_children(node) == []
-        assert route.call_count == 0
-
-
-class TestGetElementAndChildren:
     @respx.mock
     def test_way_returns_root_and_children_in_single_request(
         self, overpass: OverpassClient
@@ -174,19 +136,10 @@ class TestGetElementAndChildren:
         assert route.call_count == 1
 
     @respx.mock
-    def test_unknown_id_returns_none(self, overpass: OverpassClient) -> None:
-        respx.post(DEFAULT_ENDPOINT).mock(
-            return_value=httpx.Response(200, json=_fixture("unknown-id.json"))
-        )
-        root, children = overpass.get_element_and_children(ElementType.NODE, 999999999999)
-        assert root is None
-        assert children == []
-
-    @respx.mock
-    def test_missing_root_falls_back_to_get_element(self, overpass: OverpassClient) -> None:
+    def test_missing_root_falls_back_to_second_query(self, overpass: OverpassClient) -> None:
         """If the recurse response omits the root, fetch it separately."""
         # First call: recurse query returns only children, no root.
-        # Second call: dedicated get_element returns the root.
+        # Second call: dedicated single-element query returns the root.
         respx.post(DEFAULT_ENDPOINT).mock(
             side_effect=[
                 httpx.Response(
@@ -227,9 +180,9 @@ class TestRetryAndBackoff:
                 httpx.Response(200, json=_fixture("node-2641352539.json")),
             ]
         )
-        elem = overpass.get_element(ElementType.NODE, 2641352539)
-        assert elem is not None
-        assert elem.element_id == 2641352539
+        root, _ = overpass.get_element_and_children(ElementType.NODE, 2641352539)
+        assert root is not None
+        assert root.element_id == 2641352539
         # Two retries → two backoff sleeps with growing duration.
         assert sleep_calls == [BASE_BACKOFF, BASE_BACKOFF * 2]
 
@@ -241,7 +194,7 @@ class TestRetryAndBackoff:
     ) -> None:
         respx.post(DEFAULT_ENDPOINT).mock(return_value=httpx.Response(504, text="gateway timeout"))
         with pytest.raises(httpx.HTTPStatusError):
-            overpass.get_element(ElementType.NODE, 1)
+            overpass.get_element_and_children(ElementType.NODE, 1)
         # MAX_ATTEMPTS = 3 → 2 backoff sleeps before the final raise.
         assert sleep_calls == [BASE_BACKOFF, BASE_BACKOFF * 2]
 
@@ -253,14 +206,14 @@ class TestRetryAndBackoff:
     ) -> None:
         respx.post(DEFAULT_ENDPOINT).mock(return_value=httpx.Response(400, text="bad request"))
         with pytest.raises(httpx.HTTPStatusError):
-            overpass.get_element(ElementType.NODE, 1)
+            overpass.get_element_and_children(ElementType.NODE, 1)
         assert sleep_calls == []
 
     @respx.mock
     def test_non_object_response_rejected(self, overpass: OverpassClient) -> None:
         respx.post(DEFAULT_ENDPOINT).mock(return_value=httpx.Response(200, json=[]))
         with pytest.raises(ValueError, match="JSON object"):
-            overpass.get_element(ElementType.NODE, 1)
+            overpass.get_element_and_children(ElementType.NODE, 1)
 
 
 class TestLifecycle:
@@ -270,10 +223,11 @@ class TestLifecycle:
             return_value=httpx.Response(200, json=_fixture("node-2641352539.json"))
         )
         with OverpassClient(sleep=lambda _: None) as client:
-            assert client.get_element(ElementType.NODE, 2641352539) is not None
+            root, _ = client.get_element_and_children(ElementType.NODE, 2641352539)
+            assert root is not None
         # Second call after exit raises because the httpx client is closed.
         with pytest.raises(RuntimeError):
-            client.get_element(ElementType.NODE, 2641352539)
+            client.get_element_and_children(ElementType.NODE, 2641352539)
 
     def test_borrowed_client_not_closed(self) -> None:
         borrowed = httpx.Client()
@@ -296,106 +250,48 @@ OSM_API_ENDPOINT = "https://api.openstreetmap.org/api/0.6/"
 
 class TestOsmApiClient:
     @respx.mock
-    def test_get_element_uses_typed_url(self) -> None:
+    def test_node_uses_typed_single_url(self) -> None:
         client = OsmApiClient(sleep=lambda _: None)
         route = respx.get(f"{OSM_API_ENDPOINT}node/2641352539.json").mock(
             return_value=httpx.Response(200, json=_fixture("node-2641352539.json"))
         )
-        elem = client.get_element(ElementType.NODE, 2641352539)
-        assert elem is not None
+        root, children = client.get_element_and_children(ElementType.NODE, 2641352539)
+        assert root is not None
+        assert children == []
         assert route.called
         sent = route.calls.last.request
         assert sent.headers["User-Agent"].startswith("osmpid/")
 
     @respx.mock
-    def test_get_element_404_returns_none(self) -> None:
+    def test_404_returns_none(self) -> None:
         client = OsmApiClient(sleep=lambda _: None)
         respx.get(f"{OSM_API_ENDPOINT}node/999999999999.json").mock(
             return_value=httpx.Response(404, text="not found")
         )
-        assert client.get_element(ElementType.NODE, 999999999999) is None
+        root, children = client.get_element_and_children(ElementType.NODE, 999999999999)
+        assert root is None
+        assert children == []
 
     @respx.mock
-    def test_get_element_410_returns_none(self) -> None:
+    def test_410_returns_none(self) -> None:
         client = OsmApiClient(sleep=lambda _: None)
         respx.get(f"{OSM_API_ENDPOINT}node/42.json").mock(
             return_value=httpx.Response(410, text="gone")
         )
-        assert client.get_element(ElementType.NODE, 42) is None
+        root, _ = client.get_element_and_children(ElementType.NODE, 42)
+        assert root is None
 
     @respx.mock
-    def test_get_element_other_4xx_raises(self) -> None:
+    def test_other_4xx_raises(self) -> None:
         client = OsmApiClient(sleep=lambda _: None)
         respx.get(f"{OSM_API_ENDPOINT}node/42.json").mock(
             return_value=httpx.Response(403, text="forbidden")
         )
         with pytest.raises(httpx.HTTPStatusError):
-            client.get_element(ElementType.NODE, 42)
+            client.get_element_and_children(ElementType.NODE, 42)
 
     @respx.mock
-    def test_get_children_walks_relation_cycle_safely(self) -> None:
-        client = OsmApiClient(sleep=lambda _: None)
-        relations = {
-            555001: {
-                "elements": [
-                    {
-                        "type": "relation",
-                        "id": 555001,
-                        "version": 1,
-                        "timestamp": "2026-01-15T08:00:00Z",
-                        "visible": True,
-                        "members": [{"type": "relation", "ref": 555002, "role": "child"}],
-                        "tags": {"type": "site", "name": "Cycle A"},
-                    }
-                ]
-            },
-            555002: {
-                "elements": [
-                    {
-                        "type": "relation",
-                        "id": 555002,
-                        "version": 1,
-                        "timestamp": "2026-02-28T10:00:00Z",
-                        "visible": True,
-                        "members": [{"type": "relation", "ref": 555001, "role": "parent"}],
-                        "tags": {"type": "site", "name": "Cycle B"},
-                    }
-                ]
-            },
-        }
-        respx.get(f"{OSM_API_ENDPOINT}relation/555001.json").mock(
-            return_value=httpx.Response(200, json=relations[555001])
-        )
-        respx.get(f"{OSM_API_ENDPOINT}relation/555002.json").mock(
-            return_value=httpx.Response(200, json=relations[555002])
-        )
-        rel = client.get_element(ElementType.RELATION, 555001)
-        assert rel is not None
-        children = client.get_children(rel)
-        # The cycle partner must surface exactly once; the back-edge must
-        # be broken by the visited-set.
-        assert [(c.element_type, c.element_id) for c in children] == [
-            (ElementType.RELATION, 555002),
-        ]
-
-    @respx.mock
-    def test_get_children_node_returns_empty_without_http(self) -> None:
-        client = OsmApiClient(sleep=lambda _: None)
-        route = respx.get(f"{OSM_API_ENDPOINT}node/1.json").mock(
-            return_value=httpx.Response(200, json=_fixture("node-2641352539.json"))
-        )
-        # Fetch a real node, then assert get_children short-circuits.
-        respx.get(f"{OSM_API_ENDPOINT}node/2641352539.json").mock(
-            return_value=httpx.Response(200, json=_fixture("node-2641352539.json"))
-        )
-        node = client.get_element(ElementType.NODE, 2641352539)
-        assert node is not None
-        route.reset()
-        assert client.get_children(node) == []
-        assert route.call_count == 0
-
-    @respx.mock
-    def test_get_element_and_children_way_full_single_request(self) -> None:
+    def test_way_full_single_request(self) -> None:
         client = OsmApiClient(sleep=lambda _: None)
         route = respx.get(f"{OSM_API_ENDPOINT}way/99887766/full.json").mock(
             return_value=httpx.Response(200, json=_fixture("way-with-children.json"))
@@ -413,7 +309,7 @@ class TestOsmApiClient:
         assert route.call_count == 1
 
     @respx.mock
-    def test_get_element_and_children_node_single_request(self) -> None:
+    def test_node_single_request(self) -> None:
         client = OsmApiClient(sleep=lambda _: None)
         route = respx.get(f"{OSM_API_ENDPOINT}node/2641352539.json").mock(
             return_value=httpx.Response(200, json=_fixture("node-2641352539.json"))
@@ -425,7 +321,7 @@ class TestOsmApiClient:
         assert route.call_count == 1
 
     @respx.mock
-    def test_get_element_and_children_404_returns_none(self) -> None:
+    def test_way_full_404_returns_none(self) -> None:
         client = OsmApiClient(sleep=lambda _: None)
         respx.get(f"{OSM_API_ENDPOINT}way/999999999999/full.json").mock(
             return_value=httpx.Response(404, text="not found")
@@ -444,8 +340,8 @@ class TestOsmApiClient:
                 httpx.Response(200, json=_fixture("node-2641352539.json")),
             ]
         )
-        elem = client.get_element(ElementType.NODE, 2641352539)
-        assert elem is not None
+        root, _ = client.get_element_and_children(ElementType.NODE, 2641352539)
+        assert root is not None
         assert sleep_calls == [BASE_BACKOFF]
 
     @respx.mock
@@ -453,7 +349,7 @@ class TestOsmApiClient:
         client = OsmApiClient(sleep=lambda _: None)
         respx.get(f"{OSM_API_ENDPOINT}node/1.json").mock(return_value=httpx.Response(200, json=[]))
         with pytest.raises(ValueError, match="JSON object"):
-            client.get_element(ElementType.NODE, 1)
+            client.get_element_and_children(ElementType.NODE, 1)
 
     def test_endpoint_normalised_with_trailing_slash(self) -> None:
         client = OsmApiClient(
@@ -467,4 +363,4 @@ class TestOsmApiClient:
         with OsmApiClient(sleep=lambda _: None) as client:
             pass
         with pytest.raises(RuntimeError):
-            client.get_element(ElementType.NODE, 1)
+            client.get_element_and_children(ElementType.NODE, 1)

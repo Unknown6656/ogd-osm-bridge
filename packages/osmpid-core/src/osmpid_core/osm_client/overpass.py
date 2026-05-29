@@ -69,23 +69,6 @@ class OverpassClient:
     def __exit__(self, *_: object) -> None:
         self.close()
 
-    def get_element(self, element_type: ElementType, element_id: int) -> OsmElement | None:
-        payload = self._post(_query(element_type, element_id, recurse=False))
-        elements = payload.get("elements", []) or []
-        if not elements:
-            return None
-        return element_from_overpass(elements[0])
-
-    def get_children(self, element: OsmElement) -> list[OsmElement]:
-        if element.element_type is ElementType.NODE:
-            return []
-        payload = self._post(_query(element.element_type, element.element_id, recurse=True))
-        raw_elements = payload.get("elements", []) or []
-        _, children = split_root_and_children(
-            raw_elements, (element.element_type, element.element_id)
-        )
-        return children
-
     def get_element_and_children(
         self, element_type: ElementType, element_id: int
     ) -> tuple[OsmElement | None, list[OsmElement]]:
@@ -94,10 +77,16 @@ class OverpassClient:
         if not raw_elements:
             return None, []
 
+        if element_type is ElementType.NODE:
+            return element_from_overpass(raw_elements[0]), []
+
         root, children = split_root_and_children(raw_elements, (element_type, element_id))
         if root is None:
             # Overpass omitted the root (e.g. stripped by a proxy) — fetch it.
-            root = self.get_element(element_type, element_id)
+            fallback = self._post(_query(element_type, element_id, recurse=False))
+            fallback_elements = fallback.get("elements", []) or []
+            if fallback_elements:
+                root = element_from_overpass(fallback_elements[0])
         return root, children
 
     def _post(self, query: str) -> dict[str, Any]:

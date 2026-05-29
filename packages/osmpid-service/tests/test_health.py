@@ -11,16 +11,15 @@ from osmpid_service.config import Settings
 
 
 class _BrokenOsmClient:
-    """An :class:`OsmClient` whose ``get_element`` always raises.
+    """An :class:`OsmClient` whose ``get_element_and_children`` always raises.
 
     Used to drive the /readyz degraded branch deterministically.
     """
 
-    def get_element(self, element_type: ElementType, element_id: int) -> OsmElement | None:
+    def get_element_and_children(
+        self, element_type: ElementType, element_id: int
+    ) -> tuple[OsmElement | None, list[OsmElement]]:
         raise ConnectionError("simulated upstream unreachable")
-
-    def get_children(self, element: OsmElement) -> list[OsmElement]:
-        return []
 
 
 def test_healthz_always_ok(client: TestClient) -> None:

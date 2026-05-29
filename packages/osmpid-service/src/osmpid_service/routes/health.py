@@ -44,7 +44,7 @@ def readiness(
 ) -> HealthResponse:
     """Probe the OSM client with a cheap lookup; degrade to 503 on failure."""
     try:
-        client.get_element(ElementType.NODE, 1)
+        client.get_element_and_children(ElementType.NODE, 1)
     except Exception as exc:
         log.warning("readyz_upstream_unreachable", error=str(exc))
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
