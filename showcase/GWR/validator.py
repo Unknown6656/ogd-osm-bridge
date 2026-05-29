@@ -19,7 +19,7 @@ if __name__ == "__main__":
 
     assert INPUT_FILE.exists(), f"Input file {INPUT_FILE} does not exist."
 
-    df = pd.read_csv(INPUT_FILE, delimiter=",")
+    df = pd.read_csv(INPUT_FILE, delimiter="\t")
     df["OSMPID_VALIDATION_RESULT"] = None
     df["OSMPID_VALIDATION_DATETIME"] = None
 
