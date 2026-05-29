@@ -45,7 +45,7 @@ To test the `generate` function, we use the following test cases:
 | `generate_018` | `way`      | `41691860`     | _(empty)_                      | ok.                                                 | `way/753509482@17;2025-08-02T17:27:50Z`                              |
 | `generate_019` | `way`      | `41691860`     | `alt_name`                     | ok.                                                 | `way/753509482@17;2025-08-02T17:27:50Z?alt_name`                     |
 | `generate_020` | `way`      | `41691860`     | `alt_name=Swiss%20Pentagon`    | ok.                                                 | `way/753509482@17;2025-08-02T17:27:50Z?alt_name=Swiss%20Pentagon`    |
-| `generate_021` | `node`     | `0`            | _(empty)_                      | `unknown` _(unknown id `0`)_                        | _(no output)_                                                        |
+| `generate_021` | `node`     | `0`            | _(empty)_                      | `malformed` _(unknown id `0`)_                      | _(no output)_                                                        |
 
 
 ## `validate` function
