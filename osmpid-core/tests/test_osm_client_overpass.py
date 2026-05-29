@@ -28,7 +28,7 @@ from osmpid_core.osm_client.overpass import (
     DEFAULT_ENDPOINT,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 OSM_FIXTURE_DIR = REPO_ROOT / "tests" / "fixtures" / "osm"
 
 

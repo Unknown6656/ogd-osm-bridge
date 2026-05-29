@@ -31,7 +31,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-osmpid-core = { path = "../osmpid-core" }
+osmpid-core = { path = "../osmpid-core", editable = true }
 
 [project.optional-dependencies]
 test = [

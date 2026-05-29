@@ -17,7 +17,7 @@ from osmpid_core.model import ElementType, Tag, ValidationStatus
 from osmpid_core.osm_client import FakeOsmClient, OsmElement
 from osmpid_core.validator import validate
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 OSM_FIXTURE_DIR = REPO_ROOT / "tests" / "fixtures" / "osm"
 
 

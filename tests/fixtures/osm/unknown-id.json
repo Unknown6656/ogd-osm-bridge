@@ -1,0 +1,20 @@
+{
+  "version": 0.6,
+  "generator": "captured-fixture",
+  "osm3s": {
+    "timestamp_osm_base": "2026-04-20T00:00:00Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [],
+  "_meta": {
+    "scenario": "unknown-id",
+    "description": "Overpass returns an empty elements array when the requested (type, id) does not exist. Used as the response stub for the 'unknown' validation status.",
+    "queried_type": "node",
+    "queried_id": 999999999999,
+    "expected_osmpid": "node/999999999999@1",
+    "expected_status": "unknown",
+    "handcrafted": true,
+    "source": "synthetic",
+    "refreshed_at": null
+  }
+}

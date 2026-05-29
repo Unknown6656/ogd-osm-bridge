@@ -1,0 +1,41 @@
+{
+  "version": 0.6,
+  "generator": "captured-fixture",
+  "osm3s": {
+    "timestamp_osm_base": "2026-04-02T08:30:00Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 2641352539,
+      "version": 8,
+      "timestamp": "2026-04-02T08:30:00Z",
+      "changeset": 149117002,
+      "user": "fixture-user",
+      "uid": 1001,
+      "visible": true,
+      "lat": 47.224312,
+      "lon": 8.817045,
+      "tags": {
+        "amenity": "bar",
+        "name": "Example Bar"
+      }
+    }
+  ],
+  "_meta": {
+    "scenario": "node-version-bumped",
+    "description": "Same node, version incremented by 1 with a newer timestamp. Used against node-2641352539.json as the stored OSMPID baseline to trigger version_changed=true.",
+    "baseline_fixture": "node-2641352539.json",
+    "expected_osmpid": "node/2641352539@8?amenity=bar",
+    "expected_status": "changed",
+    "expected_changed_reason": {
+      "version_changed": true,
+      "child_changed": false,
+      "tag_changed": false
+    },
+    "handcrafted": true,
+    "source": "synthetic-edit-of-node-2641352539.json",
+    "refreshed_at": null
+  }
+}

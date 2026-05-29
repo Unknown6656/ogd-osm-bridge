@@ -6,14 +6,19 @@ satisfy it without subclassing.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Protocol, runtime_checkable
+from typing import Annotated, Protocol, runtime_checkable
+
+from pydantic import ConfigDict, Field, field_validator
+from pydantic.dataclasses import dataclass
 
 from osmpid_core.model import ElementType
 
+_MODEL_CONFIG = ConfigDict(strict=True)
+PositiveInt = Annotated[int, Field(gt=0)]
 
-@dataclass(frozen=True, slots=True)
+
+@dataclass(frozen=True, config=_MODEL_CONFIG)
 class OsmElement:
     """Immutable snapshot of an OSM element as returned by a backend.
 
@@ -23,34 +28,20 @@ class OsmElement:
     """
 
     element_type: ElementType
-    element_id: int
-    version: int
+    element_id: PositiveInt
+    version: PositiveInt
     timestamp: datetime
     visible: bool
-    tags: dict[str, str] = field(default_factory=dict)
+    tags: dict[str, str] = Field(default_factory=dict)
     member_refs: tuple[tuple[ElementType, int], ...] = ()
 
-    def __post_init__(self) -> None:
-        if not isinstance(self.element_type, ElementType):
-            raise ValueError(
-                "element_type must be ElementType, "
-                f"got {type(self.element_type).__name__}"
-            )
-        if not isinstance(self.element_id, int) or isinstance(self.element_id, bool):
-            raise ValueError("element_id must be an int")
-        if self.element_id <= 0:
-            raise ValueError(f"element_id must be > 0, got {self.element_id}")
-        if not isinstance(self.version, int) or isinstance(self.version, bool):
-            raise ValueError("version must be an int")
-        if self.version <= 0:
-            raise ValueError(f"version must be > 0, got {self.version}")
-        if not isinstance(self.timestamp, datetime):
-            raise ValueError("timestamp must be a datetime")
-        tz = self.timestamp.tzinfo
-        if tz is None or tz.utcoffset(self.timestamp) != UTC.utcoffset(self.timestamp):
+    @field_validator("timestamp")
+    @classmethod
+    def _require_utc(cls, v: datetime) -> datetime:
+        tz = v.tzinfo
+        if tz is None or tz.utcoffset(v) != UTC.utcoffset(v):
             raise ValueError("timestamp must be tz-aware UTC")
-        if not isinstance(self.visible, bool):
-            raise ValueError("visible must be a bool")
+        return v
 
 
 @runtime_checkable

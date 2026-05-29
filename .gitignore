@@ -2,6 +2,7 @@
 
 .claude/settings.local.json
 .vscode/
+data/
 
 # Created by https://www.toptal.com/developers/gitignore/api/linux,windows,libreoffice,python,svelte
 # Edit at https://www.toptal.com/developers/gitignore/api/linux,windows,libreoffice,python,svelte,visualstudiocode
