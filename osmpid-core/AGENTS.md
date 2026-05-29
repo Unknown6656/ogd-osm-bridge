@@ -52,8 +52,8 @@ tests/
 
 ## Conventions
 
-- **Zero runtime dependencies except httpx.** No FastAPI, no pydantic, no SQLAlchemy. Anything heavier goes in another package.
-- **All dataclasses are `frozen=True, slots=True`** and validated in `__post_init__`. If you can't make it frozen, justify in a code comment.
+- **Runtime deps: `httpx`, `pydantic`.** No FastAPI, no SQLAlchemy. Anything heavier goes in another package.
+- **All models are `@pydantic.dataclasses.dataclass(frozen=True, config=ConfigDict(strict=True))`.** Field constraints go on `Annotated[..., Field(...)]` (see `PositiveInt`, `NonEmptyStr` in `model.py`). Use `@field_validator` only for rules pydantic can't express directly (e.g. tz-aware UTC). If you can't make it frozen, justify in a code comment.
 - **Timestamps are tz-aware UTC** (`datetime` with `tzinfo=UTC`). Naive datetimes are rejected at construction.
 - **Tag-value semantics in `parse`:** `key` without `=` → `Tag(key, value=None)`. `key=` (empty after `=`) is also `value=None`. `key=foo` → `Tag(key, value="foo")`. URL-decode both sides.
 - **Tag serialization:** widen `safe` set to include `:` so OSM keys like `addr:city` stay readable.

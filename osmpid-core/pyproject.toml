@@ -21,6 +21,8 @@ classifiers = [
 ]
 dependencies = [
   "httpx>=0.27",
+  "pydantic>=2.7",
+  "pyarrow>=17",
 ]
 
 [project.optional-dependencies]

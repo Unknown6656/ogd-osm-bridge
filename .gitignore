@@ -2,6 +2,7 @@
 
 .claude/settings.local.json
 .vscode/
+data/
 
 # Created by https://www.toptal.com/developers/gitignore/api/linux,windows,libreoffice,python,svelte
 # Edit at https://www.toptal.com/developers/gitignore/api/linux,windows,libreoffice,python,svelte,visualstudiocode
@@ -231,3 +232,47 @@ $RECYCLE.BIN/
 *.lnk
 
 # End of https://www.toptal.com/developers/gitignore/api/windows,linux,libreoffice
+
+### Python ###
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.tox/
+.nox/
+*.egg-info/
+*.egg
+
+### Node / pnpm ###
+node_modules/
+.pnpm-store/
+.pnp.*
+.npm/
+
+### Build outputs ###
+dist/
+build/
+*.tsbuildinfo
+
+### IDE ###
+.vscode/
+.idea/
+*.swp
+*.swo
+
+### Worktrees / Claude scratch ###
+.claude/worktrees/
+
+### Local env ###
+.env
+.env.*
+!.env.example
