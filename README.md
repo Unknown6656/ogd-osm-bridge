@@ -4,6 +4,15 @@ A persistent-identifier service and Python library for OpenStreetMap objects. Im
 
 Built during the [Govtech Hackathon 2026](https://github.com/swiss/govtech-hackathon-2026/tree/main) — [Hacking-Challenge #44](https://govtech.digisus-lab.ch/project/44).
 
+## Team
+
+Timon Erhart - [IFS Geometalab @ OST](https://www.ost.ch/en/research-and-consulting-services/computer-science/ifs-institute-for-software-new/strengths-and-areas-of-experience)
+Lars Hermann - [IFS Geometalab @ OST](https://www.ost.ch/en/research-and-consulting-services/computer-science/ifs-institute-for-software-new/strengths-and-areas-of-experience)
+Kevin Löffler - [IFS Geometalab @ OST](https://www.ost.ch/en/research-and-consulting-services/computer-science/ifs-institute-for-software-new/strengths-and-areas-of-experience)
+Abinas Kuganathan - [IFS Geometalab @ OST](https://www.ost.ch/en/research-and-consulting-services/computer-science/ifs-institute-for-software-new/strengths-and-areas-of-experience)
+Jan Leutwyler - [RUAG AG](https://www.ruag.ch)
+David Funke - [RUAG AG](https://www.ruag.ch)
+
 ## Layout
 
 ```
@@ -80,10 +89,6 @@ Core is hexagonal: `OsmClient` Protocol is the only seam to the outside world. S
 ## Contributing
 
 tbd
-
-## Team
-
-Timon Erhart, Lars Hermann, Kevin Löffler, Abinas Kuganathan, Jan Leutwyler, David Funke.
 
 ## Links Collection
 
