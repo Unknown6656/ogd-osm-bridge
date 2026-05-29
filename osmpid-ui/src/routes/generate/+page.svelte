@@ -5,9 +5,9 @@
 	import type { ElementType, Tag } from '$lib/osmpid';
 	import { generateOsmpid, GenerateError, type GenerateResponse } from '$lib/api';
 
-	let type = $state<ElementType>('way');
+	let type = $state<ElementType>('node');
 	let id = $state('2641352539');
-	let tags = $state<Tag[]>([{ k: 'amenity', v: '' }]);
+	let tags = $state<Tag[]>([]);
 
 	let result = $state<GenerateResponse | null>(null);
 	let loading = $state(false);

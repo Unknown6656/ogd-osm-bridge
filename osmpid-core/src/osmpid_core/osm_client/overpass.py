@@ -3,6 +3,8 @@
 Uses Overpass's ``>`` / ``>>`` recurse directives so an element plus its full
 descendant tree fits into a single HTTP call. Retries 429 and 504 with
 exponential backoff (up to 3 attempts).
+
+OUTDATED
 """
 
 from __future__ import annotations
@@ -80,7 +82,9 @@ class OverpassClient:
         if element_type is ElementType.NODE:
             return element_from_overpass(raw_elements[0]), []
 
-        root, children = split_root_and_children(raw_elements, (element_type, element_id))
+        root, children = split_root_and_children(
+            raw_elements, (element_type, element_id)
+        )
         if root is None:
             # Overpass omitted the root (e.g. stripped by a proxy) — fetch it.
             fallback = self._post(_query(element_type, element_id, recurse=False))
@@ -105,7 +109,9 @@ class OverpassClient:
             response.raise_for_status()
             data = response.json()
             if not isinstance(data, dict):
-                raise ValueError(f"Overpass response was not a JSON object: {type(data).__name__}")
+                raise ValueError(
+                    f"Overpass response was not a JSON object: {type(data).__name__}"
+                )
             return data
         assert last_response is not None
         last_response.raise_for_status()

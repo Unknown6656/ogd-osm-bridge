@@ -9,7 +9,7 @@
 	import { EXAMPLES, parse, highlightJSON } from '$lib/osmpid';
 	import { validateOsmpid, type ValidateResponse } from '$lib/api';
 
-	const DEFAULT = 'way/2641352539@7;2026-03-12T10:15:00Z?amenity';
+	const DEFAULT = 'relation/17175264@2;2024-03-03T22:28:57Z';
 
 	// Prefill from ?id= (e.g. arriving from Generate), else the canonical example.
 	let input = $state(page.url.searchParams.get('id') ?? DEFAULT);
