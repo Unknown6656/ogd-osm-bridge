@@ -43,4 +43,12 @@ services:
     ports:
       - "3000:3000"
     environment:
-      VITE_API_BASE: http://localhost:8000
+      OSMPID_API_BASE: http://api:8000
+    depends_on:
+      - api
+    develop:
+      watch:
+        - action: rebuild
+          path: ./osmpid-ui/src
+        - action: rebuild
+          path: ./osmpid-ui/package.json

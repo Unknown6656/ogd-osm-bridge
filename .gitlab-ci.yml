@@ -89,6 +89,34 @@ build-frontend:
     - npm ci
     - npm run build
 
+# --- osmpid-ui (SvelteKit) ---------------------------------------------------
+# Note: OSMPID_API_BASE is a RUNTIME setting, not a build input. The bundle
+# never embeds the API URL — the /api proxy reads OSMPID_API_BASE when the
+# container starts. So CI just builds & pushes one image; the value is set at
+# deploy time (compose/k8s), letting the same image serve every environment.
+build-ui:
+  stage: build
+  image: node:24
+  script:
+    - cd osmpid-ui
+    - npm ci
+    - npm run check
+    - npm run build
+
+push_ui_image:
+  stage: image-build
+  only:
+    - main
+  image: docker:28
+  services:
+    - docker:28-dind
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+    - cd osmpid-ui
+    - docker run --privileged --rm tonistiigi/binfmt --install all
+    - docker build --platform linux/arm64 -t "${CI_REGISTRY_IMAGE}/osmpid_ui:latest" .
+    - docker push "${CI_REGISTRY_IMAGE}/osmpid_ui:latest"
+
 push_frontend_image:
   stage: image-build
   only:
