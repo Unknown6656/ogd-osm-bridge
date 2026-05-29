@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from osmpid_core.osm_client.geoparquet import GeoParquetClient
 from osmpid_core.osm_client.osm_api import OsmApiClient
 from osmpid_core.osm_client.overpass import OverpassClient
 
@@ -41,11 +42,18 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings: Settings = app.state.settings
     owns_client = app.state.osm_client is None
     if owns_client:
-        if settings.osm_backend.lower() == "osm_api":
+        backend = settings.osm_backend.lower()
+        if backend == "osm_api":
             app.state.osm_client = OsmApiClient(
                 endpoint=settings.osm_api_endpoint,
                 timeout=settings.osm_api_timeout_s,
             )
+        elif backend == "geoparquet":
+            if not settings.geoparquet_path:
+                raise RuntimeError(
+                    "osm_backend=geoparquet requires OSMPID_GEOPARQUET_PATH"
+                )
+            app.state.osm_client = GeoParquetClient(settings.geoparquet_path)
         else:
             app.state.osm_client = OverpassClient(
                 endpoint=settings.overpass_endpoint,

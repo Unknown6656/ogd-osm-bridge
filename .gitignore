@@ -96,3 +96,5 @@ build/
 .env.*
 !.env.example
 
+### Data directory ###
+data/

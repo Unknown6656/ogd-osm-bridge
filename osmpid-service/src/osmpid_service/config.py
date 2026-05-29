@@ -20,7 +20,8 @@ class Settings(BaseSettings):
     port: int = 4010
     log_level: str = "INFO"
 
-    # ``osm_backend`` selects the OsmClient implementation: "overpass" or "osm_api".
+    # ``osm_backend`` selects the OsmClient implementation:
+    # "overpass" | "osm_api" | "geoparquet".
     osm_backend: str = "osm_api"
 
     overpass_endpoint: str = "https://overpass-api.de/api/interpreter"
@@ -28,6 +29,10 @@ class Settings(BaseSettings):
 
     osm_api_endpoint: str = "https://api.openstreetmap.org/api/0.6/"
     osm_api_timeout_s: float = 30.0
+
+    # Path to an osm-pbf-parquet dataset (Hive-partitioned directory or single
+    # ``.parquet`` file). Required when ``osm_backend == "geoparquet"``.
+    geoparquet_path: str | None = None
 
     # ``None`` falls back to the console span exporter (dev default).
     otlp_endpoint: str | None = None

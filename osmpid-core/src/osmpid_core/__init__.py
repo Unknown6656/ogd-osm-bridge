@@ -21,6 +21,7 @@ from osmpid_core.model import (
 )
 from osmpid_core.osm_client.base import OsmClient, OsmElement
 from osmpid_core.osm_client.fake import FakeOsmClient
+from osmpid_core.osm_client.geoparquet import GeoParquetClient
 from osmpid_core.osm_client.osm_api import OsmApiClient
 from osmpid_core.osm_client.overpass import OverpassClient
 from osmpid_core.parser import MalformedOsmpidError, parse, serialize
@@ -31,6 +32,7 @@ __all__ = [
     "ChangedReason",
     "ElementType",
     "FakeOsmClient",
+    "GeoParquetClient",
     "MalformedOsmpidError",
     "OsmApiClient",
     "OsmClient",
@@ -50,3 +52,5 @@ __all__ = [
     "tags_match",
     "validate",
 ]
+
+
