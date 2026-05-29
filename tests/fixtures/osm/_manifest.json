@@ -19,7 +19,7 @@
       "type": "node",
       "id": 2641352539,
       "filename": "node-2641352539.json",
-      "description": "Canonical example from SPECS.md §3.3 — small, stable, has tags."
+      "description": "Canonical example from OSMPID_SPECIFICATION §3.3 — small, stable, has tags."
     },
     {
       "type": "way",

@@ -1,14 +1,7 @@
 # OSM Persistent IDs Specification v.06-pre
 
 _A specification draft of OSM Persistent IDs based on the blog post "Persisting your ids…" by Simon Poole [1], compiled by Stefan Keller._
-
-_WIP-Version from team "The OGD-OSM Bridge"_
-
-<details>
-  <summary style="font-weight: bold; color: #FF0000;"> Historical Notes by Stefan</summary>
-
-OSMPID is the abbreviation used here: Shortlist was OSMPID, OOID, OSMPI, POID, ODMLNK, OPI, MAPID, OLID. Dismissed: OPID, OOID Clashes with OI from Esri)
-</details>
+_Refinded by the team during the hackathon._
 
 ## 1. Purpose
 
@@ -172,13 +165,8 @@ The response always includes a `Last-Modified` header with the computed latest t
 // Changed
 {
   "status": "changed",
-<<<<<<< HEAD:SPECS.md
   "permanent_id": "way/2641352539@8;2026-03-28T14:22:00Z?amenity",
   "element_type": "way",
-=======
-  "permanent_id": "node/2641352539@8;2026-03-28T14:22:00Z?amenity",
-  "element_type": "node",
->>>>>>> feat/implementation:docs/SPECS.md
   "element_id": 2641352539,
   "version": 8,
   "latest_child_timestamp": "2026-03-28T14:22:00Z",
@@ -214,8 +202,6 @@ The `changed_reason` field contains three boolean entries: `version_changed` is 
   "status": "malformed"
 }
 ```
-
-
 
 ## APPENDIX: Bibliography
 

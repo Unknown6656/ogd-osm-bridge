@@ -1,6 +1,6 @@
 # OGD-OSM Bridge
 
-A persistent-identifier service and Python library for OpenStreetMap objects. Implements the [OSM Persistent ID (OSMPID)](./SPECS.md) specification: a small grammar plus validation/generation logic that lets downstream systems hold stable references to OSM elements and detect when the underlying object has semantically changed.
+A persistent-identifier service and Python library for OpenStreetMap objects. Implements the [OSM Persistent ID (OSMPID)](./OSMPID_SPECIFICATION) specification: a small grammar plus validation/generation logic that lets downstream systems hold stable references to OSM elements and detect when the underlying object has semantically changed.
 
 Built during the [Govtech Hackathon 2026](https://github.com/swiss/govtech-hackathon-2026/tree/main) — [Hacking-Challenge #44](https://govtech.digisus-lab.ch/project/44).
 
@@ -42,7 +42,7 @@ pnpm --filter osmpid-ui dev                                         # UI on :517
 
 ## API at a glance
 
-Authoritative contract: [`contracts/openapi.yaml`](../contracts/openapi.yaml). Semantics: [SPECS.md §6](./SPECS.md).
+Authoritative contract: [`contracts/openapi.yaml`](../contracts/openapi.yaml). Semantics: [OSMPID_SPECIFICATION §6](./OSMPID_SPECIFICATION).
 
 ```bash
 # /validate — does this OSMPID still match current OSM state?
@@ -79,14 +79,15 @@ Core is hexagonal: `OsmClient` Protocol is the only seam to the outside world. S
 
 ## Contributing
 
-- **Branches:** `wp-<id>-<slug>`, `feat/<scope>`, or `fix/<scope>`. Branch off `main`; rebase before opening a PR. Never push to `main`.
-- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`).
-- **Reviews:** one approval + green CI before merge. Link the relevant `plans/WP-*.md` in the PR body.
-- **Contracts are frozen.** Changes to `contracts/openapi.yaml` or `contracts/osmpid-grammar.ebnf` require a CHANGELOG entry and downstream sign-off.
-- **Tests:** fixtures live in root `tests/fixtures/`, not per-package. Coverage gates enforced per package (core ≥92%, service ≥80%).
-
-Pick up work from [`plans/`](../plans/README.md): each `WP-*.md` has frontmatter (`status`, `depends_on`, `blocks`) — claim a `not_started` WP whose deps are `done` and flip the frontmatter as you go.
+tbd
 
 ## Team
 
 Timon Erhart, Lars Hermann, Kevin Löffler, Abinas Kuganathan, Jan Leutwyler, David Funke.
+
+## Links Collection
+
+Specification groundwork (outdated): https://md.coredump.ch/s/LdBTzJ6a2
+Blog: Simon Poole Persisting your ids: https://www.openstreetmap.org/user/SimonPoole/diary/408332
+Wo sind meine Ways geblieben? fossgis Talk https://pretalx.com/fossgis2026/talk/VXXABP
+

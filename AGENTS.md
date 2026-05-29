@@ -4,7 +4,7 @@ Brief for AI agents and contributors landing in this repository.
 
 ## What This Is
 
-An OSM Persistent ID (OSMPID) service + library. Given an `OSMPID` string referencing an OSM element + version + (optional) child timestamp + (optional) tags, decide whether it still matches current OSM state. Spec: [`docs/SPECS.md`](./docs/SPECS.md). Overview: [`docs/README.md`](./docs/README.md).
+An OSM Persistent ID (OSMPID) service + library. Given an `OSMPID` string referencing an OSM element + version + (optional) child timestamp + (optional) tags, decide whether it still matches current OSM state. Spec: [`docs/OSMPID_SPECIFICATION`](./docs/OSMPID_SPECIFICATION). Overview: [`docs/README.md`](./docs/README.md).
 
 ## Layout
 
