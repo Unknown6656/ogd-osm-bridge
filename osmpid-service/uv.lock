@@ -809,7 +809,7 @@ wheels = [
 [[package]]
 name = "osmpid-core"
 version = "0.1.0"
-source = { directory = "../osmpid-core" }
+source = { editable = "../osmpid-core" }
 dependencies = [
     { name = "httpx" },
 ]
@@ -825,7 +825,7 @@ provides-extras = ["test"]
 [[package]]
 name = "osmpid-service"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
     { name = "httpx" },
@@ -849,7 +849,7 @@ test = [
 requires-dist = [
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "osmpid-core", directory = "../osmpid-core" },
+    { name = "osmpid-core", editable = "../osmpid-core" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "pydantic-settings", specifier = ">=2.6" },
     { name = "pytest", marker = "extra == 'test'", specifier = ">=8.3" },
