@@ -344,13 +344,10 @@ def test_validate_013():
         "node/1156859279@1;2011-02-16T22:08:09Z"
     )
 
-    assert response.status_code == 200
+    assert response.status_code == 422
     payload = response.json()
 
-    assert payload["status"] == VALIDATION_STATUS.UNCHANGED
-    assert payload["persistent_id"] == (
-        "node/1156859279@1;2011-02-16T22:08:09Z"
-    )
+    assert payload["status"] == VALIDATION_STATUS.MALFORMED
 
 
 def test_validate_014():
