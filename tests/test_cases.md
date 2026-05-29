@@ -30,22 +30,22 @@ To test the `generate` function, we use the following test cases:
 | `generate_003` | `way`      | `4649684`      | _(empty)_                      | ok.                                                 | `way/4649684@78;2026-04-05T21:05:48Z`                                |
 | `generate_004` | `node`     | `1156859279`   | _(empty)_                      | ok.                                                 | `node/1156859279@1;2011-02-16T22:08:09Z`                             |
 | `generate_005` | `lol`      | `0`            | _(empty)_                      | `malformed` _(unknown type `lol`)_                  | _(no output)_                                                        |
-| `generate_006` | `node`     | `0`            | _(empty)_                      | `malformed` _(unknown id `0`)_                      | _(no output)_                                                        |
-| `generate_007` | `node`     | `999999999999` | _(empty)_                      | `malformed` _(unknown id `999999999999`)_           | _(no output)_                                                        |
-| `generate_008` | `way`      | `105031896`    | `name`                         | ok.                                                 | `way/105031896@11;2024-10-25T09:41:02Z?name`                         |
-| `generate_009` | `way`      | `105031896`    | `name&waterway`                | ok.                                                 | `way/105031896@11;2024-10-25T09:41:02Z?name&waterway`                |
-| `generate_010` | `way`      | `105031896`    | `waterway&name`                | ok.                                                 | `way/105031896@11;2024-10-25T09:41:02Z?waterway&name`                |
-| `generate_011` | `way`      | `105031896`    | `name&waterway=stream`         | ok.                                                 | `way/105031896@11;2024-10-25T09:41:02Z?name&waterway=stream`         |
-| `generate_012` | `way`      | `105031896`    | `name=Rotbach&waterway`        | ok.                                                 | `way/105031896@11;2024-10-25T09:41:02Z?name=Rotbach&waterway`        |
-| `generate_013` | `way`      | `105031896`    | `name=Rotbach&waterway=stream` | ok.                                                 | `way/105031896@11;2024-10-25T09:41:02Z?name=Rotbach&waterway=stream` |
-| `generate_014` | `way`      | `4649684`      | `building`                     | `unknown` _(missing tag `building`)_                | _(no output)_                                                        |
-| `generate_015` | `way`      | `4649684`      | `military=lol`                 | `changed` _(tag `military` has the value `range`)_  | `way/4649684@78;2026-04-05T21:05:48Z?military=range`                 |
-| `generate_016` | `relation` | `10383346`     | _(empty)_                      | ok.                                                 | `relation/10383346@1;2019-12-07T13:12:00Z`                           |
-| `generate_017` | `way`      | `753509483`    | _(empty)_                      | ok.                                                 | `way/753509483@1;2019-12-07T13:12:00Z`                               |
-| `generate_018` | `way`      | `753509482`    | _(empty)_                      | ok.                                                 | `way/753509482@1;2019-12-07T13:12:00Z`                               |
-| `generate_019` | `way`      | `41691860`     | _(empty)_                      | ok.                                                 | `way/753509482@17;2025-08-02T17:27:50Z`                              |
-| `generate_020` | `way`      | `41691860`     | `alt_name`                     | ok.                                                 | `way/753509482@17;2025-08-02T17:27:50Z?alt_name`                     |
-| `generate_021` | `way`      | `41691860`     | `alt_name=Swiss%20Pentagon`    | ok.                                                 | `way/753509482@17;2025-08-02T17:27:50Z?alt_name=Swiss%20Pentagon`    |
+| `generate_006` | `node`     | `999999999999` | _(empty)_                      | `malformed` _(unknown id `999999999999`)_           | _(no output)_                                                        |
+| `generate_007` | `way`      | `105031896`    | `name`                         | ok.                                                 | `way/105031896@11;2024-10-25T09:41:02Z?name`                         |
+| `generate_008` | `way`      | `105031896`    | `name&waterway`                | ok.                                                 | `way/105031896@11;2024-10-25T09:41:02Z?name&waterway`                |
+| `generate_009` | `way`      | `105031896`    | `waterway&name`                | ok.                                                 | `way/105031896@11;2024-10-25T09:41:02Z?waterway&name`                |
+| `generate_010` | `way`      | `105031896`    | `name&waterway=stream`         | ok.                                                 | `way/105031896@11;2024-10-25T09:41:02Z?name&waterway=stream`         |
+| `generate_011` | `way`      | `105031896`    | `name=Rotbach&waterway`        | ok.                                                 | `way/105031896@11;2024-10-25T09:41:02Z?name=Rotbach&waterway`        |
+| `generate_012` | `way`      | `105031896`    | `name=Rotbach&waterway=stream` | ok.                                                 | `way/105031896@11;2024-10-25T09:41:02Z?name=Rotbach&waterway=stream` |
+| `generate_013` | `way`      | `4649684`      | `building`                     | `unknown` _(missing tag `building`)_                | _(no output)_                                                        |
+| `generate_014` | `way`      | `4649684`      | `military=lol`                 | `changed` _(tag `military` has the value `range`)_  | `way/4649684@78;2026-04-05T21:05:48Z?military=range`                 |
+| `generate_015` | `relation` | `10383346`     | _(empty)_                      | ok.                                                 | `relation/10383346@1;2019-12-07T13:12:00Z`                           |
+| `generate_016` | `way`      | `753509483`    | _(empty)_                      | ok.                                                 | `way/753509483@1;2019-12-07T13:12:00Z`                               |
+| `generate_017` | `way`      | `753509482`    | _(empty)_                      | ok.                                                 | `way/753509482@1;2019-12-07T13:12:00Z`                               |
+| `generate_018` | `way`      | `41691860`     | _(empty)_                      | ok.                                                 | `way/753509482@17;2025-08-02T17:27:50Z`                              |
+| `generate_019` | `way`      | `41691860`     | `alt_name`                     | ok.                                                 | `way/753509482@17;2025-08-02T17:27:50Z?alt_name`                     |
+| `generate_020` | `way`      | `41691860`     | `alt_name=Swiss%20Pentagon`    | ok.                                                 | `way/753509482@17;2025-08-02T17:27:50Z?alt_name=Swiss%20Pentagon`    |
+| `generate_021` | `node`     | `0`            | _(empty)_                      | `unknown` _(unknown id `0`)_                        | _(no output)_                                                        |
 
 
 ## `validate` function
@@ -56,7 +56,7 @@ To test the `validate` function, we use the following test cases:
 | `validate_001` | `relation/17175264@1`                                             | `changed`                                          | `relation/17175264@2;2024-03-03T22:28:57Z`                           |
 | `validate_002` | `relation/7175162@2`                                              | `deleted`                                          | `relation/7175162@2;2025-09-15T13:31:40Z`                            |
 | `validate_003` | `way/4649684@70`                                                  | `changed`                                          | `way/4649684@78;2026-04-05T21:05:48Z`                                |
-| `validate_004` | `relation/17175264@3;2024-03-03T22:28:57Z`                        | `unchanged`                                        | `relation/17175264@3;2024-03-03T22:28:57Z`                           |
+| `validate_004` | `relation/17175264@2;2024-03-03T22:28:57Z`                        | `unchanged`                                        | `relation/17175264@2;2024-03-03T22:28:57Z`                           |
 | `validate_005` | `relation/7175162@1;2025-09-15T13:31:40Z`                         | `deleted`                                          | `relation/7175162@1;2025-09-15T13:31:40Z`                            |
 | `validate_006` | `way/4649684@78;2026-04-05T21:05:48Z`                             | `unchanged`                                        | `way/4649684@78;2026-04-05T21:05:48Z`                                |
 | `validate_007` | `way/4649684@78;2026-04-05T21:05:48Z?military=range`              | `unchanged`                                        | `way/4649684@78;2026-04-05T21:05:48Z?military=range`                 |
@@ -101,7 +101,6 @@ To test the `validate` function, we use the following test cases:
 | `validate_046` | `way/256675429@6;2021-03-23T23:19:53Z?military`                   | `unchanged`                                        | `way/256675429@6;2021-03-23T23:19:53Z?military`                      |
 | `validate_047` | `way/256675429@6;2021-03-23T23:19:53Z?military=surveillience`     | `changed`                                          | `way/256675429@6;2021-03-23T23:19:53Z?military=barracks`             |
 | `validate_048` | `way/256675429@6;2021-03-23T23:19:53Z?military=barracks`          | `unchanged`                                        | `way/256675429@6;2021-03-23T23:19:53Z?military=barracks`             |
-
 
 
 edge case: `node/1026123456` is a child of `way/105031896` and has been updated at `2026-05-29T09:57:44Z`, but `way/105031896` is "stuck" on `2024-10-25T09:41:02Z`.
