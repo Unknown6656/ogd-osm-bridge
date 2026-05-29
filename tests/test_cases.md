@@ -123,6 +123,8 @@ To test the `validate` function, we use the following test cases:
 | `validate_060` | yes | `node/2473460956@1;2013-09-27T12:33:34Z?telescope%3Ausage`           | `unchanged`                                        | `node/2473460956@1;2013-09-27T12:33:34Z?telescope%3Ausage`           |
 | `validate_061` | yes | `node/2473460956@1;2013-09-27T12:33:34Z?telescope:usage=espionage`   | `unchanged`                                        | `node/2473460956@1;2013-09-27T12:33:34Z?telescope%3Ausage=espionage` |
 | `validate_062` | yes | `node/2473460956@1;2013-09-27T12:33:34Z?telescope%3Ausage=espionage` | `unchanged`                                        | `node/2473460956@1;2013-09-27T12:33:34Z?telescope%3Ausage=espionage` |
-
+| `validate_063` | yes | `node/2473460956@1;2013-09-27T12:33:34Z?ligma`                       | `unknown`                                          | _(no output)_                                                        |
+| `validate_064` | yes | `node/2473460956@1;2013-09-27T12:33:34Z?ligma=balls`                 | `unknown`                                          | _(no output)_                                                        |
+| `validate_065` | yes | `node/2473460956@1;2013-09-27T12:33:34Z?man_made=balls`              | `changed`                                          | `node/2473460956@1;2013-09-27T12:33:34Z?man_made=telescope`          |
 
 edge case: `node/1026123456` is a child of `way/105031896` and has been updated at `2026-05-29T09:57:44Z`, but `way/105031896` is "stuck" on `2024-10-25T09:41:02Z`.
