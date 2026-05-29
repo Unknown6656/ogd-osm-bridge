@@ -42,9 +42,9 @@ To test the `generate` function, we use the following test cases:
 | `generate_015` | `relation` | `10383346`     | _(empty)_                      | ok.                                                 | `relation/10383346@1;2019-12-07T13:12:00Z`                           |
 | `generate_016` | `way`      | `753509483`    | _(empty)_                      | ok.                                                 | `way/753509483@1;2019-12-07T13:12:00Z`                               |
 | `generate_017` | `way`      | `753509482`    | _(empty)_                      | ok.                                                 | `way/753509482@1;2019-12-07T13:12:00Z`                               |
-| `generate_018` | `way`      | `41691860`     | _(empty)_                      | ok.                                                 | `way/753509482@17;2025-08-02T17:27:50Z`                              |
-| `generate_019` | `way`      | `41691860`     | `alt_name`                     | ok.                                                 | `way/753509482@17;2025-08-02T17:27:50Z?alt_name`                     |
-| `generate_020` | `way`      | `41691860`     | `alt_name=Swiss%20Pentagon`    | ok.                                                 | `way/753509482@17;2025-08-02T17:27:50Z?alt_name=Swiss%20Pentagon`    |
+| `generate_018` | `way`      | `41691860`     | _(empty)_                      | ok.                                                 | `way/41691860@17;2025-08-02T17:27:50Z`                               |
+| `generate_019` | `way`      | `41691860`     | `alt_name`                     | ok.                                                 | `way/41691860@17;2025-08-02T17:27:50Z?alt_name`                      |
+| `generate_020` | `way`      | `41691860`     | `alt_name=Swiss%20Pentagon`    | ok.                                                 | `way/41691860@17;2025-08-02T17:27:50Z?alt_name=Swiss%20Pentagon`     |
 | `generate_021` | `node`     | `0`            | _(empty)_                      | `malformed` _(unknown id `0`)_                      | _(no output)_                                                        |
 
 
