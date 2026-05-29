@@ -46,23 +46,3 @@ def test_readyz_degraded_when_upstream_unreachable(
     body = r.json()
     assert body["status"] == "degraded"
     assert body["detail"] == "OSM upstream unreachable"
-
-
-def test_request_id_header_round_trips(client: TestClient) -> None:
-    """Caller-supplied X-Request-ID echoes back on the response."""
-    r = client.get("/healthz", headers={"X-Request-ID": "abc-123"})
-    assert r.headers["x-request-id"] == "abc-123"
-
-
-def test_request_id_generated_when_absent(client: TestClient) -> None:
-    """If the caller didn't send X-Request-ID, the middleware adds one."""
-    r = client.get("/healthz")
-    assert "x-request-id" in r.headers
-    assert len(r.headers["x-request-id"]) > 0
-
-
-def test_metrics_endpoint_available(client: TestClient) -> None:
-    """``instrument()`` mounts /metrics — sanity check it scrapes cleanly."""
-    r = client.get("/metrics")
-    assert r.status_code == 200
-    assert "osmpid_requests_total" in r.text

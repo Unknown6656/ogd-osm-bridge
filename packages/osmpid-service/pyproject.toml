@@ -29,12 +29,10 @@ dependencies = [
   "structlog>=24.4",
   "pyyaml>=6.0",
   "osmpid-core",
-  "osmpid-observability",
 ]
 
 [tool.uv.sources]
 osmpid-core = { workspace = true }
-osmpid-observability = { workspace = true }
 
 [project.optional-dependencies]
 test = [

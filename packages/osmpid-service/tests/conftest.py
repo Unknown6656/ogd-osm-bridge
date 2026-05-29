@@ -89,14 +89,3 @@ def make_client(
             yield c
 
     return cast("Callable[[FakeOsmClient], Iterator[TestClient]]", _factory)
-
-
-@pytest.fixture
-def contracts_openapi_path() -> Path:
-    """Locate ``contracts/openapi.yaml`` by walking up from this file."""
-    here = Path(__file__).resolve()
-    for parent in here.parents:
-        candidate = parent / "contracts" / "openapi.yaml"
-        if candidate.exists():
-            return candidate
-    raise FileNotFoundError("contracts/openapi.yaml not found")
