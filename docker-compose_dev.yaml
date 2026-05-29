@@ -1,0 +1,46 @@
+services:
+  api:
+    build:
+      context: ./osmpid-service
+      additional_contexts:
+        core: ./osmpid-core
+    container_name: api
+    ports:
+      - "8000:8000"
+    develop:
+      watch:
+        - action: sync
+          path: ./osmpid-service
+          target: /app
+          ignore:
+            - ./osmpid-service/.venv/
+        - action: sync
+          path: ./osmpid-core
+          target: /osmpid-core
+        - action: rebuild
+          path: ./osmpid-service/uv.lock
+    command:
+      [
+        "uv",
+        "run",
+        "fastapi",
+        "dev",
+        "src/osmpid_service/app.py",
+        "--host",
+        "0.0.0",
+        "--reload-dir",
+        "/app/src",
+        "--reload-dir",
+        "/osmpid-core",
+        "--port",
+        "8000",
+      ]
+
+  ui:
+    build:
+      context: ./osmpid-ui
+    container_name: ui
+    ports:
+      - "3000:3000"
+    environment:
+      VITE_API_BASE: http://localhost:8000

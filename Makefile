@@ -29,3 +29,6 @@ ui: osmpid-ui/node_modules
 
 test:
 	cd osmpid-core && uv run pytest
+
+dev-docker:
+	docker compose -f docker-compose_dev.yaml up --build --watch

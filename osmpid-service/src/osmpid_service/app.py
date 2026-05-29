@@ -90,6 +90,10 @@ app.add_middleware(
 
 app.add_exception_handler(RequestValidationError, _contract_422_handler)
 
+@app.get("/")
+async def root():
+    return {"message": "OSMPID Service is running."}
+
 app.include_router(validate_route.router)
 app.include_router(generate_route.router)
 app.include_router(health_route.router)
