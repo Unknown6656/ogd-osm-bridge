@@ -56,9 +56,9 @@ From repo root:
 
 **Tests:**
 ```bash
-uv run --package osmpid-service ruff check packages/osmpid-service
-uv run --package osmpid-service mypy --strict packages/osmpid-service/src
-uv run --package osmpid-service pytest packages/osmpid-service --cov=osmpid_service --cov-fail-under=80
+uv run --package osmpid-service ruff check osmpid-service
+uv run --package osmpid-service mypy --strict osmpid-service/src
+uv run --package osmpid-service pytest osmpid-service --cov=osmpid_service --cov-fail-under=80
 ```
 
 **Dev server (live Overpass):**
@@ -74,7 +74,7 @@ uv run --package osmpid-service uvicorn osmpid_service.app:create_app --factory 
 
 **Container:**
 ```bash
-docker build -t osmpid-service:dev packages/osmpid-service
+docker build -t osmpid-service:dev osmpid-service
 docker run -p 8000:8000 osmpid-service:dev
 ```
 
@@ -109,4 +109,4 @@ curl -s http://localhost:8000/metrics | head -30
 - Don't add ad-hoc logging. Use the structlog logger that observability configures (`structlog.get_logger()`).
 - Don't add database / Redis / persistence. The service is stateless by design.
 - Don't change the response shape without a `contracts/openapi.yaml` bump.
-- Don't put fixtures in `packages/osmpid-service/tests/fixtures/`. Use the root `tests/fixtures/` corpus.
+- Don't put fixtures in `osmpid-service/tests/fixtures/`. Use the root `tests/fixtures/` corpus.

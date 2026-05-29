@@ -69,14 +69,14 @@ From repo root (NOT this directory):
 
 ```bash
 uv sync
-uv run --package osmpid-core ruff check packages/osmpid-core
-uv run --package osmpid-core mypy --strict packages/osmpid-core/src
-uv run --package osmpid-core pytest packages/osmpid-core --cov=osmpid_core --cov-fail-under=92
+uv run --package osmpid-core ruff check osmpid-core
+uv run --package osmpid-core mypy --strict osmpid-core/src
+uv run --package osmpid-core pytest osmpid-core --cov=osmpid_core --cov-fail-under=92
 ```
 
 Single test:
 ```bash
-uv run --package osmpid-core pytest packages/osmpid-core/tests/test_validator.py::test_node_unchanged -v
+uv run --package osmpid-core pytest osmpid-core/tests/test_validator.py::test_node_unchanged -v
 ```
 
 Build wheel:

@@ -48,26 +48,26 @@ the workspace defined in the root `pyproject.toml`.
 uv sync
 
 # Lint.
-uv run --package osmpid-core ruff check packages/osmpid-core
+uv run --package osmpid-core ruff check osmpid-core
 
 # Type-check (strict).
-uv run --package osmpid-core mypy --strict packages/osmpid-core/src
+uv run --package osmpid-core mypy --strict osmpid-core/src
 
 # Test with coverage gate (>=95% on parser.py).
-uv run --package osmpid-core pytest packages/osmpid-core \
+uv run --package osmpid-core pytest osmpid-core \
     --cov=osmpid_core.parser --cov-fail-under=95
 ```
 
 To run a single test file:
 
 ```bash
-uv run --package osmpid-core pytest packages/osmpid-core/tests/test_parser.py -v
+uv run --package osmpid-core pytest osmpid-core/tests/test_parser.py -v
 ```
 
 ## Layout
 
 ```
-packages/osmpid-core/
+osmpid-core/
 ├── pyproject.toml          # PEP 621 metadata, hatchling backend
 ├── README.md
 ├── src/osmpid_core/

@@ -25,11 +25,11 @@ All commands are run from the **repo root** unless otherwise noted.
 uv sync
 
 # Lint and type-check this package.
-uv run --package osmpid-service ruff check packages/osmpid-service
-uv run --package osmpid-service mypy --strict packages/osmpid-service/src
+uv run --package osmpid-service ruff check osmpid-service
+uv run --package osmpid-service mypy --strict osmpid-service/src
 
 # Run the test suite with coverage.
-uv run --package osmpid-service pytest packages/osmpid-service \
+uv run --package osmpid-service pytest osmpid-service \
        --cov=osmpid_service --cov-fail-under=80
 
 # Run the service locally on :8000 (factory mode).
@@ -55,7 +55,7 @@ Environment variables (prefix `OSMPID_`, loaded by `pydantic-settings`):
 ## Docker
 
 ```bash
-docker build -t osmpid-service -f packages/osmpid-service/Dockerfile packages/osmpid-service
+docker build -t osmpid-service -f osmpid-service/Dockerfile osmpid-service
 docker run --rm -p 8000:8000 osmpid-service
 ```
 
@@ -72,7 +72,7 @@ non-root user (`uid 1000`), and exposes port 8000.
 ## Layout
 
 ```
-packages/osmpid-service/
+osmpid-service/
 ├── pyproject.toml
 ├── Dockerfile
 ├── README.md
