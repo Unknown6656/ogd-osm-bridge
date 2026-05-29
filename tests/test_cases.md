@@ -79,12 +79,12 @@ To test the `validate` function, we use the following test cases:
 | `validate_027` | `way/0@0&=val`                                       | `malformed`                                        | _(no output)_                                                        |
 | `validate_028` | `way/0@0?=val`                                       | `malformed`                                        | _(no output)_                                                        |
 | `validate_029` | `way/0@0?x?y`                                        | `malformed`                                        | _(no output)_                                                        |
-| `validate_030` | `way/105031896?name`                                 | `changed`                                          | `way/105031896@11;2024-10-25T09:41:02Z?name`                         |
-| `validate_031` | `way/105031896?name&waterway`                        | `changed`                                          | `way/105031896@11;2024-10-25T09:41:02Z?name&waterway`                |
-| `validate_032` | `way/105031896?waterway&name`                        | `changed`                                          | `way/105031896@11;2024-10-25T09:41:02Z?waterway&name`                |
-| `validate_033` | `way/105031896?name&waterway=stream`                 | `changed`                                          | `way/105031896@11;2024-10-25T09:41:02Z?name&waterway=stream`         |
-| `validate_034` | `way/105031896?name=Rotbach&waterway`                | `changed`                                          | `way/105031896@11;2024-10-25T09:41:02Z?name=Rotbach&waterway`        |
-| `validate_035` | `way/105031896?name=Rotbach&waterway=stream`         | `changed`                                          | `way/105031896@11;2024-10-25T09:41:02Z?name=Rotbach&waterway=stream` |
+| `validate_030` | `way/105031896@1?name`                               | `changed`                                          | `way/105031896@11;2024-10-25T09:41:02Z?name`                         |
+| `validate_031` | `way/105031896@1?name&waterway`                      | `changed`                                          | `way/105031896@11;2024-10-25T09:41:02Z?name&waterway`                |
+| `validate_032` | `way/105031896@1?waterway&name`                      | `changed`                                          | `way/105031896@11;2024-10-25T09:41:02Z?waterway&name`                |
+| `validate_033` | `way/105031896@1?name&waterway=stream`               | `changed`                                          | `way/105031896@11;2024-10-25T09:41:02Z?name&waterway=stream`         |
+| `validate_034` | `way/105031896@1?name=Rotbach&waterway`              | `changed`                                          | `way/105031896@11;2024-10-25T09:41:02Z?name=Rotbach&waterway`        |
+| `validate_035` | `way/105031896@1?name=Rotbach&waterway=stream`       | `changed`                                          | `way/105031896@11;2024-10-25T09:41:02Z?name=Rotbach&waterway=stream` |
 
 
 edge case: `node/1026123456` is a child of `way/105031896` and has been updated at `2026-05-29T09:57:44Z`, but `way/105031896` is "stuck" on `2024-10-25T09:41:02Z`.
