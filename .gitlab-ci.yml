@@ -1,0 +1,139 @@
+variables:
+  UV_VERSION: "0.11.17"
+  PYTHON_VERSION: "3.13"
+  BASE_LAYER: bookworm
+  UV_LINK_MODE: copy
+  UV_CACHE_DIR: .uv-cache
+
+stages:
+  - build
+  - test
+  - image-build
+
+.default-python:
+  image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
+
+uv-install:
+  extends: .default-python
+  stage: build
+  script:
+    - cd backend/forest_api
+    - uv sync --locked --dev
+    - uv cache prune --ci
+  cache:
+    - key:
+        files:
+          - uv.lock
+      paths:
+        # - backend/forest_api/.venv
+        - $UV_CACHE_DIR
+
+ruff:
+  extends: .default-python
+  stage: lint
+  needs: ["uv-install"] # runs as soon as install is done
+  script:
+    - cd backend/forest_api
+    - uv run ruff format --check
+    - uv run ruff check
+
+mypy:
+  extends: .default-python
+  stage: lint
+  needs: ["uv-install"]
+  script:
+    - cd backend/forest_api
+    - uv run mypy src/
+  allow_failure: true
+
+test:
+  extends: .default-python
+  stage: test
+  needs: ["uv-install"]
+  variables:
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_NAME: forest_test
+    DB_USER: forest_user
+    DB_PASSWORD: forest_password
+    BACKEND_BASE_URL: "http://localhost:8000/api"
+  services:
+    - name: postgres:16
+      alias: postgres
+      variables:
+        POSTGRES_DB: forest_test
+        POSTGRES_USER: forest_user
+        POSTGRES_PASSWORD: forest_password
+        POSTGRES_HOST_AUTH_METHOD: trust
+  script:
+    - cd backend/forest_api
+    - uv run sync
+    - uv run python -m src.cli check-db --timeout 0
+    - uv run python -m src.cli initialize-db --mock
+    - uv run python -m fastapi dev src/main.py --host 127.0.0.1 --port 8000 &
+    - uv run python -m src.cli check-api --timeout 120
+    - uv run pytest tests --durations=10 -vv
+  #   # Check if API endpoints are up-to-date (but allow failure) TODO needs node (npm) to run
+  #   - cd ../../frontend
+  #   - npm run generate-api-endpoints
+  #   - git diff --quiet || (git diff; exit 254)
+  # # Only allow failure if API endpoints are not up-to-date
+  # allow_failure:
+  #   exit_codes: 254
+
+build-frontend:
+  stage: build
+  image: node:20
+  script:
+    - cd frontend
+    - npm ci
+    - npm run build
+
+push_frontend_image:
+  stage: image-build
+  only:
+    - main
+  image: docker:28
+  services:
+    - docker:28-dind
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+    - cd frontend
+    - docker run --privileged --rm tonistiigi/binfmt --install all
+    - docker build --platform linux/arm64 -t "${CI_REGISTRY_IMAGE}/forest_frontend:latest" .
+    - docker push "${CI_REGISTRY_IMAGE}/forest_frontend:latest"
+
+push_backend_image:
+  stage: image-build
+  only:
+    - main
+  image: docker:28
+  services:
+    - docker:28-dind
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+    - cd backend/forest_api
+    - docker run --privileged --rm tonistiigi/binfmt --install all
+    - docker build --platform linux/arm64 -f Dockerfile.gpu --secret id=gitlab_token,env=FOREST_LIB_TOKEN -t "${CI_REGISTRY_IMAGE}/forest_backend:latest" .
+    - docker push "${CI_REGISTRY_IMAGE}/forest_backend:latest"
+
+# deploy:
+#   stage: deploy
+#   only:
+#     - main
+#   tags:
+#     - macos
+#   script:
+#     - cd deployment
+#     - podman compose down
+#     # Write environment variables to a .env file for compose
+#     - echo -e "DB_NAME=${MACOS_DB_NAME}\nDB_USER=${MACOS_DB_USER}\nDB_PASSWORD=${MACOS_DB_PASSWORD}\nBACKEND_BASE_URL=${MACOS_BACKEND_BASE_URL}\nDB_HOST=${MACOS_DB_HOST}\nDB_PORT=${MACOS_DB_PORT}" > .env
+#     - podman compose up -d --build
+#     - cd ../backend/forest_api
+#     - uv auth login https://gitlab.ost.ch/api/v4/projects/14045/packages/pypi --token "${FOREST_LIB_TOKEN}"
+#     - uv sync --locked --no-dev
+#     - uv run --env-file ../../deployment/.env python -m src.cli initialize-db --mock --mock-sql ./sql/mock_timeseries.sql
+#     - pkill -f 'uv run --env-file ../../deployment/.env fastapi run src/main.py' || true
+#     - ps aux | grep uv
+#     - ps aux | grep python
+#     - nohup uv run --env-file ../../deployment/.env fastapi run src/main.py > /Users/forest/forest_backend.log 2>&1 </dev/null &
