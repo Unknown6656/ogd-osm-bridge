@@ -50,9 +50,9 @@ To test the `validate` function, we use the following test cases:
 
 | Test case name | Given input value (OSMPID)                           | Validation result (and optional reason/explanation)| Corrected/revised OSMPID                                             |
 |----------------|------------------------------------------------------|----------------------------------------------------|----------------------------------------------------------------------|
-| `validate_001` | `relation/17175264`                                  | `changed`                                          | `relation/17175264@2;2024-03-03T22:28:57Z`                           |
-| `validate_002` | `relation/7175162`                                   | `deleted`                                          | `relation/7175162@2;2025-09-15T13:31:40Z`                            |
-| `validate_003` | `way/4649684`                                        | `changed`                                          | `way/4649684@78;2026-04-05T21:05:48Z`                                |
+| `validate_001` | `relation/17175264@1`                                | `changed`                                          | `relation/17175264@2;2024-03-03T22:28:57Z`                           |
+| `validate_002` | `relation/7175162@2`                                 | `deleted`                                          | `relation/7175162@2;2025-09-15T13:31:40Z`                            |
+| `validate_003` | `way/4649684@70`                                     | `changed`                                          | `way/4649684@78;2026-04-05T21:05:48Z`                                |
 | `validate_004` | `relation/17175264@3;2024-03-03T22:28:57Z`           | `unchanged`                                        | `relation/17175264@3;2024-03-03T22:28:57Z`                           |
 | `validate_005` | `relation/7175162@1;2025-09-15T13:31:40Z`            | `deleted`                                          | `relation/7175162@1;2025-09-15T13:31:40Z`                            |
 | `validate_006` | `way/4649684@78;2026-04-05T21:05:48Z`                | `unchanged`                                        | `way/4649684@78;2026-04-05T21:05:48Z`                                |
