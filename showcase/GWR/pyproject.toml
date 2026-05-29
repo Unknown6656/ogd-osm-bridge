@@ -1,0 +1,11 @@
+[project]
+name = "gwr-showcase"
+version = "0.1.0"
+description = "Showcase for GWR"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "pandas>=3.0.3",
+    "pyproj>=3.7.2",
+    "requests>=2.34.2",
+]
