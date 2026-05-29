@@ -62,18 +62,40 @@ class GeoParquetClient:
     ) -> None:
         path = Path(source)
         if path.is_dir():
-            self._dataset = ds.dataset(  # type: ignore[no-untyped-call]
+            dataset = ds.dataset(  # type: ignore[no-untyped-call]
                 str(path), partitioning="hive", format="parquet"
             )
             self._single_type: ElementType | None = None
+            # Materialize each type's base columns once + build (id -> row) index so queries are in-memory lookups.
+            self._tables: dict[ElementType, pa.Table] = {}
+            self._id_index: dict[ElementType, dict[int, int]] = {}
+            for etype, partition in _PARTITION_FROM_TYPE.items():
+                # combine_chunks() merges per-file chunks into one contiguous array so Table.take is O(1) per index instead of walking every chunk.
+                table = dataset.to_table(
+                    columns=list(_BASE_COLUMNS),
+                    filter=ds.field("type") == partition,  # type: ignore[attr-defined, no-untyped-call]
+                ).combine_chunks()
+                self._tables[etype] = table
+                self._id_index[etype] = {
+                    int(eid): i
+                    for i, eid in enumerate(table.column("id").to_pylist())
+                }
         elif path.is_file():
             if element_type is None:
                 raise ValueError(
                     "single-file GeoParquetClient requires element_type — "
                     "individual parquet files have no 'type' column"
                 )
-            self._dataset = ds.dataset(str(path), format="parquet")  # type: ignore[no-untyped-call]
+            dataset = ds.dataset(str(path), format="parquet")  # type: ignore[no-untyped-call]
             self._single_type = element_type
+            table = dataset.to_table(columns=list(_BASE_COLUMNS)).combine_chunks()
+            self._tables = {element_type: table}
+            self._id_index = {
+                element_type: {
+                    int(eid): i
+                    for i, eid in enumerate(table.column("id").to_pylist())
+                }
+            }
         else:
             raise FileNotFoundError(f"GeoParquet source not found: {path}")
         self._source = path
@@ -102,7 +124,7 @@ class GeoParquetClient:
         return elements.get((element_type, element_id))
 
     def _descend(self, root: OsmElement) -> list[OsmElement]:
-        """BFS through child refs, batching one Arrow scan per level."""
+        """BFS through child refs, one batched in-memory lookup per level."""
         visited: set[tuple[ElementType, int]] = {
             (root.element_type, root.element_id)
         }
@@ -139,32 +161,24 @@ class GeoParquetClient:
                         f"single-file dataset only contains "
                         f"{self._single_type.value} elements; cannot fetch {t.value}"
                     )
-            ids = [eid for _, eid in refs]
-            table = self._dataset.to_table(
-                columns=list(_BASE_COLUMNS),
-                filter=ds.field("id").isin(ids),  # type: ignore[attr-defined, no-untyped-call]
-            )
-            return self._table_to_elements(table, force_type=self._single_type)
 
-        # Hive-partitioned: one filtered scan per type avoids loading partitions
-        # we don't need. Arrow prunes the partition directory via the equality.
         by_type: dict[ElementType, list[int]] = {}
         for etype, eid in refs:
             by_type.setdefault(etype, []).append(eid)
 
-        tables: list[pa.Table] = []
-        columns = [*_BASE_COLUMNS, "type"]
+        out: dict[tuple[ElementType, int], OsmElement] = {}
         for etype, ids in by_type.items():
-            partition = _PARTITION_FROM_TYPE[etype]
-            tables.append(
-                self._dataset.to_table(
-                    columns=columns,
-                    filter=(ds.field("type") == partition)  # type: ignore[attr-defined, no-untyped-call]
-                    & ds.field("id").isin(ids),  # type: ignore[attr-defined, no-untyped-call]
-                )
-            )
-        combined = pa.concat_tables(tables) if len(tables) > 1 else tables[0]
-        return self._table_to_elements(combined)
+            table = self._tables.get(etype)
+            index = self._id_index.get(etype)
+            if table is None or index is None:
+                continue
+            # Missing ids drop silently — mirrors the Overpass/Fake clients' behavior on unresolved refs.
+            row_indices = [index[eid] for eid in ids if eid in index]
+            if not row_indices:
+                continue
+            sub = table.take(row_indices)
+            out.update(self._table_to_elements(sub, force_type=etype))
+        return out
 
     @staticmethod
     def _table_to_elements(
