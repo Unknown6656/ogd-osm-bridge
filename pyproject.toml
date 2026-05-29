@@ -21,6 +21,8 @@ dev-dependencies = [
   "pytest-cov>=5.0",
   "schemathesis>=3.39",
   "pre-commit>=4.0",
+  "hypothesis>=6.115",
+  "respx>=0.21",
 ]
 
 # ---- Shared tool configuration --------------------------------------------
@@ -63,7 +65,10 @@ disallow_incomplete_defs = true
 check_untyped_defs = true
 
 [tool.pytest.ini_options]
-testpaths = ["packages/osmpid-core/tests", "packages/osmpid-service/tests"]
+testpaths = [
+  "packages/osmpid-core/tests",
+  "packages/osmpid-service/tests",
+]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 filterwarnings = ["error"]
 

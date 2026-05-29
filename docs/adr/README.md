@@ -13,7 +13,7 @@ We follow the [Michael Nygard ADR format](https://github.com/joelparkerhenderson
 
 | ADR | Title | Status | Owning WP |
 |---|---|---|---|
-| [0001](./0000-template.md) | OSM backend choice (Overpass primary) | to be written | WP-B |
+| [0001](./0001-osm-backend-choice.md) | OSM backend choice (Overpass primary) | Accepted — 2026-05-28 | WP-B |
 | [0002](./0000-template.md) | UI framework (SvelteKit) | to be written | WP-E |
 | [0003](./0000-template.md) | Python project layout (`src/` per package) | to be written | WP-A |
 | [0004](./0000-template.md) | Tracing backend (OTLP target) | to be written | WP-H |
