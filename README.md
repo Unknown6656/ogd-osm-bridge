@@ -6,12 +6,12 @@ Built during the [Govtech Hackathon 2026](https://github.com/swiss/govtech-hacka
 
 ## Team
 
-Timon Erhart - [IFS Geometalab @ OST](https://www.ost.ch/en/research-and-consulting-services/computer-science/ifs-institute-for-software-new/strengths-and-areas-of-experience)
-Lars Hermann - [IFS Geometalab @ OST](https://www.ost.ch/en/research-and-consulting-services/computer-science/ifs-institute-for-software-new/strengths-and-areas-of-experience)
-Kevin Löffler - [IFS Geometalab @ OST](https://www.ost.ch/en/research-and-consulting-services/computer-science/ifs-institute-for-software-new/strengths-and-areas-of-experience)
-Abinas Kuganathan - [IFS Geometalab @ OST](https://www.ost.ch/en/research-and-consulting-services/computer-science/ifs-institute-for-software-new/strengths-and-areas-of-experience)
-Jan Leutwyler - [RUAG AG](https://www.ruag.ch)
-David Funke - [RUAG AG](https://www.ruag.ch)
+Timon Erhart - [IFS Geometalab @ OST](https://www.ost.ch/en/research-and-consulting-services/computer-science/ifs-institute-for-software-new/strengths-and-areas-of-experience)  
+Lars Hermann - [IFS Geometalab @ OST](https://www.ost.ch/en/research-and-consulting-services/computer-science/ifs-institute-for-software-new/strengths-and-areas-of-experience)  
+Kevin Löffler - [IFS Geometalab @ OST](https://www.ost.ch/en/research-and-consulting-services/computer-science/ifs-institute-for-software-new/strengths-and-areas-of-experience)  
+Abinas Kuganathan - [IFS Geometalab @ OST](https://www.ost.ch/en/research-and-consulting-services/computer-science/ifs-institute-for-software-new/strengths-and-areas-of-experience)  
+Jan Leutwyler - [RUAG AG](https://www.ruag.ch)  
+David Funke - [RUAG AG](https://www.ruag.ch)  
 
 ## Layout
 
