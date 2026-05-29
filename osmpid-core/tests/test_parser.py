@@ -244,6 +244,14 @@ class TestMalformed:
         with pytest.raises(MalformedOsmpidError, match="timestamp"):
             parse("way/1@1;")
 
+    def test_timestamp_on_node_rejected(self) -> None:
+        with pytest.raises(MalformedOsmpidError, match="nodes have no children"):
+            parse("node/1@1;2026-01-01T00:00:00Z")
+
+    def test_timestamp_on_node_with_tags_rejected(self) -> None:
+        with pytest.raises(MalformedOsmpidError, match="nodes have no children"):
+            parse("node/1@1;2026-01-01T00:00:00Z?amenity=bar")
+
     def test_tag_section_empty(self) -> None:
         with pytest.raises(MalformedOsmpidError, match="tag list"):
             parse("node/1@1?")
@@ -375,14 +383,23 @@ _timestamp_strategy = st.datetimes(
 ).map(lambda dt: dt.replace(microsecond=0, tzinfo=UTC))
 
 
-_persistent_id_strategy = st.builds(
-    PersistentId,
-    element_type=st.sampled_from(list(ElementType)),
-    element_id=st.integers(min_value=1, max_value=2**63 - 1),
-    element_version=st.integers(min_value=1, max_value=10_000),
-    latest_child_timestamp=st.one_of(st.none(), _timestamp_strategy),
-    tags=st.lists(_tag_strategy, min_size=0, max_size=6).map(_unique_tags),
-)
+@st.composite
+def _persistent_id_strategy(draw: st.DrawFn) -> PersistentId:
+    element_type = draw(st.sampled_from(list(ElementType)))
+    # Nodes have no children, so the model rejects a non-None timestamp on
+    # them — keep the strategy in sync with that invariant.
+    ts_strategy = (
+        st.none()
+        if element_type is ElementType.NODE
+        else st.one_of(st.none(), _timestamp_strategy)
+    )
+    return PersistentId(
+        element_type=element_type,
+        element_id=draw(st.integers(min_value=1, max_value=2**63 - 1)),
+        element_version=draw(st.integers(min_value=1, max_value=10_000)),
+        latest_child_timestamp=draw(ts_strategy),
+        tags=draw(st.lists(_tag_strategy, min_size=0, max_size=6).map(_unique_tags)),
+    )
 
 
 class TestPropertyRoundTrip:
@@ -391,14 +408,14 @@ class TestPropertyRoundTrip:
         suppress_health_check=[HealthCheck.too_slow],
         deadline=None,
     )
-    @given(pid=_persistent_id_strategy)
+    @given(pid=_persistent_id_strategy())
     def test_roundtrip(self, pid: PersistentId) -> None:
         s = serialize(pid)
         re_parsed = parse(s)
         assert re_parsed == pid
 
     @settings(max_examples=100, deadline=None)
-    @given(pid=_persistent_id_strategy)
+    @given(pid=_persistent_id_strategy())
     def test_serialize_then_parse_is_idempotent(self, pid: PersistentId) -> None:
         s1 = serialize(pid)
         s2 = serialize(parse(s1))

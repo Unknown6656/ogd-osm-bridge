@@ -180,6 +180,11 @@ def parse(s: str) -> PersistentId:
                 "';' must be followed by an ISO 8601 UTC timestamp",
                 ts_offset,
             )
+        if element_type is ElementType.NODE:
+            raise MalformedOsmpidError(
+                "nodes have no children — ';<timestamp>' segment is not permitted",
+                ts_offset,
+            )
         timestamp = _parse_timestamp(ts_section, ts_offset)
 
     tags: tuple[Tag, ...] = ()

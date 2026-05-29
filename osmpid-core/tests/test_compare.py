@@ -42,7 +42,7 @@ def _pid(
     element_version: int = 1,
     latest_child_ts: datetime | None = None,
     tags: tuple[Tag, ...] = (),
-    element_type: ElementType = ElementType.NODE,
+    element_type: ElementType = ElementType.WAY,
 ) -> PersistentId:
     return PersistentId(
         element_type=element_type,
