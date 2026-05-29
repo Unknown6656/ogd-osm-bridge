@@ -45,15 +45,15 @@ class TestTag:
         assert hash(tag) == hash(Tag(key="amenity", value="bar"))
 
     def test_empty_key_rejected(self) -> None:
-        with pytest.raises(ValueError, match="empty"):
+        with pytest.raises(ValueError, match="at least 1 character"):
             Tag(key="")
 
     def test_non_string_key_rejected(self) -> None:
-        with pytest.raises(ValueError, match="string"):
+        with pytest.raises(ValueError, match="valid string"):
             Tag(key=123)  # type: ignore[arg-type]
 
     def test_non_string_value_rejected(self) -> None:
-        with pytest.raises(ValueError, match="string"):
+        with pytest.raises(ValueError, match="valid string"):
             Tag(key="k", value=42)  # type: ignore[arg-type]
 
     def test_equality(self) -> None:
@@ -98,39 +98,39 @@ class TestPersistentId:
             pid.element_id = 2  # type: ignore[misc]
 
     def test_rejects_wrong_element_type(self) -> None:
-        with pytest.raises(ValueError, match="element_type"):
+        with pytest.raises(ValueError, match="ElementType|enum"):
             PersistentId(element_type="node", element_id=1, element_version=1)  # type: ignore[arg-type]
 
     def test_rejects_zero_id(self) -> None:
-        with pytest.raises(ValueError, match="element_id"):
+        with pytest.raises(ValueError, match="greater than 0"):
             PersistentId(ElementType.NODE, 0, 1)
 
     def test_rejects_negative_id(self) -> None:
-        with pytest.raises(ValueError, match="element_id"):
+        with pytest.raises(ValueError, match="greater than 0"):
             PersistentId(ElementType.NODE, -5, 1)
 
     def test_rejects_bool_as_id(self) -> None:
-        with pytest.raises(ValueError, match="element_id"):
+        with pytest.raises(ValueError, match="valid integer"):
             PersistentId(ElementType.NODE, True, 1)
 
     def test_rejects_non_int_id(self) -> None:
-        with pytest.raises(ValueError, match="element_id"):
+        with pytest.raises(ValueError, match="valid integer"):
             PersistentId(ElementType.NODE, "1", 1)  # type: ignore[arg-type]
 
     def test_rejects_zero_version(self) -> None:
-        with pytest.raises(ValueError, match="element_version"):
+        with pytest.raises(ValueError, match="greater than 0"):
             PersistentId(ElementType.NODE, 1, 0)
 
     def test_rejects_negative_version(self) -> None:
-        with pytest.raises(ValueError, match="element_version"):
+        with pytest.raises(ValueError, match="greater than 0"):
             PersistentId(ElementType.NODE, 1, -1)
 
     def test_rejects_bool_as_version(self) -> None:
-        with pytest.raises(ValueError, match="element_version"):
+        with pytest.raises(ValueError, match="valid integer"):
             PersistentId(ElementType.NODE, 1, True)
 
     def test_rejects_non_int_version(self) -> None:
-        with pytest.raises(ValueError, match="element_version"):
+        with pytest.raises(ValueError, match="valid integer"):
             PersistentId(ElementType.NODE, 1, "1")  # type: ignore[arg-type]
 
     def test_rejects_naive_timestamp(self) -> None:
@@ -153,7 +153,7 @@ class TestPersistentId:
             )
 
     def test_rejects_non_datetime_timestamp(self) -> None:
-        with pytest.raises(ValueError, match="datetime"):
+        with pytest.raises(ValueError, match="valid datetime"):
             PersistentId(
                 ElementType.WAY,
                 1,
@@ -162,7 +162,7 @@ class TestPersistentId:
             )
 
     def test_rejects_list_tags(self) -> None:
-        with pytest.raises(ValueError, match="tuple"):
+        with pytest.raises(ValueError, match="valid tuple"):
             PersistentId(
                 ElementType.NODE,
                 1,

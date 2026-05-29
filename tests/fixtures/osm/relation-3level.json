@@ -1,0 +1,90 @@
+{
+  "version": 0.6,
+  "generator": "captured-fixture",
+  "osm3s": {
+    "timestamp_osm_base": "2026-03-20T16:00:00Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "relation",
+      "id": 778899,
+      "version": 2,
+      "timestamp": "2026-01-05T10:00:00Z",
+      "changeset": 145500050,
+      "user": "fixture-user",
+      "uid": 1005,
+      "visible": true,
+      "members": [
+        {"type": "relation", "ref": 445566, "role": "subarea"}
+      ],
+      "tags": {
+        "type": "boundary",
+        "boundary": "administrative",
+        "admin_level": "8",
+        "name": "Example Outer Boundary"
+      }
+    },
+    {
+      "type": "relation",
+      "id": 445566,
+      "version": 3,
+      "timestamp": "2026-02-10T07:00:00Z",
+      "visible": true,
+      "members": [
+        {"type": "way", "ref": 99887766, "role": "outer"},
+        {"type": "node", "ref": 1111111105, "role": "label"}
+      ],
+      "tags": {
+        "type": "multipolygon",
+        "name": "Example Inner Multipolygon"
+      }
+    },
+    {
+      "type": "way",
+      "id": 99887766,
+      "version": 12,
+      "timestamp": "2026-02-20T14:05:00Z",
+      "visible": true,
+      "nodes": [1111111101, 1111111102],
+      "tags": {"amenity": "restaurant"}
+    },
+    {
+      "type": "node",
+      "id": 1111111101,
+      "version": 3,
+      "timestamp": "2026-02-15T09:00:00Z",
+      "visible": true,
+      "lat": 47.224,
+      "lon": 8.817
+    },
+    {
+      "type": "node",
+      "id": 1111111102,
+      "version": 5,
+      "timestamp": "2026-03-01T12:00:00Z",
+      "visible": true,
+      "lat": 47.2241,
+      "lon": 8.8171
+    },
+    {
+      "type": "node",
+      "id": 1111111105,
+      "version": 1,
+      "timestamp": "2026-03-20T16:00:00Z",
+      "visible": true,
+      "lat": 47.2250,
+      "lon": 8.8180
+    }
+  ],
+  "_meta": {
+    "scenario": "relation-3level",
+    "description": "Relation -> relation -> (way -> nodes, node). 3-level recursion. Latest child timestamp across the whole tree is 2026-03-20T16:00:00Z (node 1111111105, a member of the inner relation).",
+    "expected_osmpid": "relation/778899@2;2026-03-20T16:00:00Z",
+    "expected_latest_child_timestamp": "2026-03-20T16:00:00Z",
+    "expected_status": "unchanged",
+    "handcrafted": true,
+    "source": "synthetic",
+    "refreshed_at": null
+  }
+}

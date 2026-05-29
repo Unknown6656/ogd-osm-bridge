@@ -1,0 +1,29 @@
+{
+  "version": 0.6,
+  "generator": "captured-fixture",
+  "osm3s": {
+    "timestamp_osm_base": "2026-04-15T11:42:00Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 1234567890,
+      "version": 4,
+      "timestamp": "2026-04-15T11:42:00Z",
+      "changeset": 149577410,
+      "user": "fixture-user",
+      "uid": 1002,
+      "visible": false
+    }
+  ],
+  "_meta": {
+    "scenario": "node-deleted",
+    "description": "Node soft-deleted in OSM (visible=false, no tags, no coordinates).",
+    "expected_osmpid": "node/1234567890@3",
+    "expected_status": "deleted",
+    "handcrafted": true,
+    "source": "synthetic",
+    "refreshed_at": null
+  }
+}
