@@ -24,3 +24,20 @@ uv-install:
           - uv.lock
       paths:
         - $UV_CACHE_DIR
+
+build-service:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:latest-dind
+  variables:
+    IMAGE: $CI_REGISTRY_IMAGE/osmpid-service:staging
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+    - docker build -t $IMAGE -f ./osmpid-service/Dockerfile ./osmpid-service --build-context core=./osmpid-core
+    - docker push $IMAGE
+  # rules:
+  #   - if: '$CI_COMMIT_BRANCH == "main"'
+  #     changes:
+  #       - osmpid-service/**/*
+  #       - osmpid-core/**/*
