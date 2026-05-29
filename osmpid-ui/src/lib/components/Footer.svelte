@@ -29,7 +29,7 @@
 			<span class="meta">SPEC v0.6-pre</span>
 			<span class="meta">·</span>
 			<span class="meta">WIP — The OGD-OSM Bridge</span>
-			<span class="meta">Built on the AIADL design system · 2026</span>
+			<span class="meta">2026</span>
 		</div>
 	</div>
 </footer>
