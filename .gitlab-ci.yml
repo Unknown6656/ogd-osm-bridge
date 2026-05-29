@@ -1,7 +1,7 @@
 variables:
   UV_VERSION: "0.11.17"
   PYTHON_VERSION: "3.13"
-  BASE_LAYER: bookworm
+  BASE_LAYER: alpine
   UV_LINK_MODE: copy
   UV_CACHE_DIR: .uv-cache
 
@@ -12,26 +12,6 @@ stages:
 .default-python:
   image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
 
-uv-install:
-  extends: .default-python
-  stage: build
-  script:
-    - cd osmpid-service
-    - uv sync --locked --dev
-    - uv cache prune --ci
-  cache:
-    - key:
-        files:
-          - uv.lock
-      paths:
-        - $UV_CACHE_DIR
-
-
-# --- osmpid-ui (SvelteKit) ---------------------------------------------------
-# Note: OSMPID_API_BASE is a RUNTIME setting, not a build input. The bundle
-# never embeds the API URL — the /api proxy reads OSMPID_API_BASE when the
-# container starts. So CI just builds & pushes one image; the value is set at
-# deploy time (compose/k8s), letting the same image serve every environment.
 build-ui:
   stage: build
   image: node:24
@@ -41,16 +21,34 @@ build-ui:
     - npm run check
     - npm run build
 
-push_ui_image:
+push-ui-image:
   stage: push
-  only:
-    - main
   image: docker:28
   services:
     - docker:28-dind
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
     - cd osmpid-ui
-    - docker run --privileged --rm tonistiigi/binfmt --install all
-    - docker build --platform linux/arm64 -t "${CI_REGISTRY_IMAGE}/osmpid_ui:latest" .
+    - docker build -t "${CI_REGISTRY_IMAGE}/osmpid_ui:latest" .
     - docker push "${CI_REGISTRY_IMAGE}/osmpid_ui:latest"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - osmpid-ui/**/*
+
+push-service-image:
+  stage: push
+  image: docker:29
+  services:
+    - docker:29-dind
+  variables:
+    IMAGE: $CI_REGISTRY_IMAGE/osmpid-service:latest
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+    - docker build -t $IMAGE -f ./osmpid-service/Dockerfile ./osmpid-service --build-context core=./osmpid-core
+    - docker push $IMAGE
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - osmpid-service/**/*
+        - osmpid-core/**/*

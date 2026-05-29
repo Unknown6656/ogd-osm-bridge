@@ -93,14 +93,16 @@ export const PART_DOCS: PartDoc[] = [
 	}
 ];
 
-/** Curated example IDs surfaced in the demo / tools. */
+/** Curated example IDs surfaced in the demo / tools. Each maps to a
+ *  distinct validate outcome against live OSM so the picker showcases
+ *  the full range of statuses (unchanged / changed / deleted / malformed). */
 export const EXAMPLES: string[] = [
-	'way/2641352539@7;2026-03-12T10:15:00Z?amenity',
-	'node/2641352539@7',
-	'relation/445566@3;2026-03-01T14:30:00Z',
-	'way/99887766@12;2026-03-10T08:00:00Z?amenity',
-	'way/55512345@5;2026-02-11T08:40:00Z',
-	'node/2641352539@7?amenity=bar&building&name=key%61value'
+	'relation/17175264@2;2024-03-03T22:28:57Z',
+	'relation/17175264@1',
+	'relation/7175162@2',
+	'way/105031896@1?name',
+	'node/1156859279@1;2011-02-16T22:08:09Z',
+	'way/0@x'
 ];
 
 // PERSISTENT_ID := TYPE "/" id "@" version [";" ISO] ["?" TAGS]

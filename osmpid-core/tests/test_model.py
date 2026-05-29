@@ -178,3 +178,13 @@ class TestPersistentId:
                 1,
                 tags=("not-a-tag",),  # type: ignore[arg-type]
             )
+
+    def test_rejects_timestamp_on_node(self) -> None:
+        ts = datetime(2026, 1, 1, 0, 0, 0, tzinfo=UTC)
+        with pytest.raises(ValueError, match="not permitted on a node"):
+            PersistentId(
+                element_type=ElementType.NODE,
+                element_id=1,
+                element_version=1,
+                latest_child_timestamp=ts,
+            )
