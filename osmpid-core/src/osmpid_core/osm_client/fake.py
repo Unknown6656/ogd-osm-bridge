@@ -1,4 +1,7 @@
-"""In-memory :class:`OsmClient` for tests."""
+"""In-memory :class:`OsmClient` for tests.
+
+UNTESTED
+"""
 
 from __future__ import annotations
 
