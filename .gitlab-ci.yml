@@ -31,10 +31,10 @@ push-ui-image:
     - cd osmpid-ui
     - docker build -t "${CI_REGISTRY_IMAGE}/osmpid_ui:latest" .
     - docker push "${CI_REGISTRY_IMAGE}/osmpid_ui:latest"
-  # rules:
-  #   - if: '$CI_COMMIT_BRANCH == "main"'
-  #     changes:
-  #       - osmpid-ui/**/*
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - osmpid-ui/**/*
 
 push-service-image:
   stage: push
@@ -47,8 +47,8 @@ push-service-image:
     - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
     - docker build -t $IMAGE -f ./osmpid-service/Dockerfile ./osmpid-service --build-context core=./osmpid-core
     - docker push $IMAGE
-  # rules:
-  #   - if: '$CI_COMMIT_BRANCH == "main"'
-  #     changes:
-  #       - osmpid-service/**/*
-  #       - osmpid-core/**/*
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - osmpid-service/**/*
+        - osmpid-core/**/*
