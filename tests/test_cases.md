@@ -28,7 +28,7 @@ To test the `generate` function, we use the following test cases:
 | `generate_001` | yes | `relation` | `17175264`     | _(empty)_                      | ok.                                                 | `relation/17175264@3;2024-03-03T22:28:57Z`                           |
 | `generate_002` | yes | `relation` | `7175162`      | _(empty)_                      | `deleted`                                           | `relation/7175162@1;2025-09-15T13:31:40Z`                            |
 | `generate_003` | no  | `way`      | `4649684`      | _(empty)_                      | ok.                                                 | `way/4649684@78;2026-04-05T21:05:48Z`                                |
-| `generate_004` | yes | `node`     | `1156859279`   | _(empty)_                      | ok.                                                 | `node/1156859279@1`                                                  |
+| `generate_004` | yes | `node`     | `1156859279`   | _(empty)_                      | ok.                                                 | `node/1156859279@1;2011-02-16T22:08:09Z`                             |
 | `generate_005` | --  | `lol`      | `0`            | _(empty)_                      | `malformed` _(unknown type `lol`)_                  | _(no output)_                                                        |
 | `generate_006` | --  | `node`     | `999999999999` | _(empty)_                      | `malformed` _(unknown id `999999999999`)_           | _(no output)_                                                        |
 | `generate_007` | yes | `way`      | `105031896`    | `name`                         | ok.                                                 | `way/105031896@11;2024-10-25T09:41:02Z?name`                         |
@@ -46,6 +46,13 @@ To test the `generate` function, we use the following test cases:
 | `generate_019` | yes | `way`      | `41691860`     | `alt_name`                     | ok.                                                 | `way/41691860@17;2025-08-02T17:27:50Z?alt_name`                      |
 | `generate_020` | yes | `way`      | `41691860`     | `alt_name=Swiss%20Pentagon`    | ok.                                                 | `way/41691860@17;2025-08-02T17:27:50Z?alt_name=Swiss%20Pentagon`     |
 | `generate_021` | --  | `node`     | `0`            | _(empty)_                      | `malformed` _(unknown id `0`)_                      | _(no output)_                                                        |
+| `generate_022` | yes | `node`     | `1483220650`   | `=`                            | `malformed`                                         | _(no output)_                                                        |
+| `generate_023` | yes | `node`     | `1483220650`   | `=gate`                        | `malformed`                                         | _(no output)_                                                        |
+| `generate_024` | yes | `node`     | `1483220650`   | `&=`                           | `malformed`                                         | _(no output)_                                                        |
+| `generate_025` | yes | `node`     | `1483220650`   | `&=gate`                       | `malformed`                                         | _(no output)_                                                        |
+| `generate_026` | yes | `node`     | `1483220650`   | `barrier=`                     | `malformed`                                         | _(no output)_                                                        |
+| `generate_027` | yes | `node`     | `1483220650`   | `barrier=&=`                   | `malformed`                                         | _(no output)_                                                        |
+| `generate_028` | yes | `node`     | `1483220650`   | `barrier=&=gate`               | `malformed`                                         | _(no output)_                                                        |
 
 
 ## `validate` function
@@ -65,9 +72,9 @@ To test the `validate` function, we use the following test cases:
 | `validate_010` | no  | `way/4649684@78;2026-04-05T21:05:48Z?building`                    | `changed`                                          | `way/4649684@78;2026-04-05T21:05:48Z`                                |
 | `validate_011` | no  | `way/4649684@9999`                                                | `changed` or `unknown` (unknown version)           | `way/4649684@78;2026-04-05T21:05:48Z`                                |
 | `validate_012` | no  | `way/4649684;2099-12-31T23:59:59Z`                                | `malformed`                                        | _(no output)_                                                        |
-| `validate_013` | yes | `node/1156859279@1;2011-02-16T22:08:09Z`                          | `unchanged`                                        | `node/1156859279@1`                                                  |
+| `validate_013` | yes | `node/1156859279@1;2011-02-16T22:08:09Z`                          | `unchanged`                                        | `node/1156859279@1;2011-02-16T22:08:09Z`                             |
 | `validate_014` | yes | `way/105031896@11;2024-10-25T09:41:02Z`                           | `changed` (child node `1026123456` updated)        | `way/105031896@11;2026-05-29T09:57:44Z`                              |
-| `validate_015` | yes | `node/1026123456@1;2010-12-07T09:35:17Z`                          | `changed`                                          | `node/1026123456@2`                                                  |
+| `validate_015` | yes | `node/1026123456@1;2010-12-07T09:35:17Z`                          | `changed`                                          | `node/1026123456@2;2011-02-16T22:08:09Z`                             |
 | `validate_016` | --  | `lol/0`                                                           | `malformed`                                        | _(no output)_                                                        |
 | `validate_017` | --  | `way/0@x`                                                         | `malformed`                                        | _(no output)_                                                        |
 | `validate_018` | --  | `way/0@0;x`                                                       | `malformed`                                        | _(no output)_                                                        |
@@ -101,6 +108,13 @@ To test the `validate` function, we use the following test cases:
 | `validate_046` | yes | `way/256675429@6;2021-03-23T23:19:53Z?military`                   | `unchanged`                                        | `way/256675429@6;2021-03-23T23:19:53Z?military`                      |
 | `validate_047` | yes | `way/256675429@6;2021-03-23T23:19:53Z?military=surveillience`     | `changed`                                          | `way/256675429@6;2021-03-23T23:19:53Z?military=barracks`             |
 | `validate_048` | yes | `way/256675429@6;2021-03-23T23:19:53Z?military=barracks`          | `unchanged`                                        | `way/256675429@6;2021-03-23T23:19:53Z?military=barracks`             |
+| `generate_049` | yes | `node/1483220650@4;2013-09-20T10:38:14Z?=`                        | `malformed`                                        | _(no output)_                                                        |
+| `generate_050` | yes | `node/1483220650@4;2013-09-20T10:38:14Z?=gate`                    | `malformed`                                        | _(no output)_                                                        |
+| `generate_051` | yes | `node/1483220650@4;2013-09-20T10:38:14Z?&=`                       | `malformed`                                        | _(no output)_                                                        |
+| `generate_052` | yes | `node/1483220650@4;2013-09-20T10:38:14Z?&=gate`                   | `malformed`                                        | _(no output)_                                                        |
+| `generate_053` | yes | `node/1483220650@4;2013-09-20T10:38:14Z?barrier=`                 | `malformed`                                        | _(no output)_                                                        |
+| `generate_054` | yes | `node/1483220650@4;2013-09-20T10:38:14Z?barrier=&=`               | `malformed`                                        | _(no output)_                                                        |
+| `generate_055` | yes | `node/1483220650@4;2013-09-20T10:38:14Z?barrier=&=gate`           | `malformed`                                        | _(no output)_                                                        |
 
 
 edge case: `node/1026123456` is a child of `way/105031896` and has been updated at `2026-05-29T09:57:44Z`, but `way/105031896` is "stuck" on `2024-10-25T09:41:02Z`.
