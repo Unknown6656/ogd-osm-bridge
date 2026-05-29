@@ -1,0 +1,46 @@
+name: osmdb-import
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: osmdb
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-osm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-osm}
+      POSTGRES_DB: ${POSTGRES_DB:-osm}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-osm} -d ${POSTGRES_DB:-osm}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot importer. Runs ./import.sh which:
+  #   1) ensures postgis + hstore extensions (idempotent)
+  #   2) runs `osm2pgsql --create ...` which drops & recreates the OSM tables
+  # So `docker compose --profile import up import` == "delete + reimport".
+  # Full DB wipe: `docker compose down -v`.
+  import:
+    build:
+      context: .
+    image: osmdb-importer:local
+    profiles: ["import"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-osm}
+      PGDATABASE: ${POSTGRES_DB:-osm}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-osm}
+      PBF_FILE: ${PBF_FILE:?set PBF_FILE in .env (e.g. /data/malta-260527.osm.pbf)}
+      OSM2PGSQL_CACHE_MB: ${OSM2PGSQL_CACHE_MB:-2000}
+    volumes:
+      - ./data:/data:ro
+
+volumes:
+  pgdata:
