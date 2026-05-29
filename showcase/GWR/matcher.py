@@ -1,9 +1,12 @@
 """
-Demo: Match Swiss addresses (LV95) to buildings via Nominatim reverse geocoding.
-Steps:
+Demo: Generate OSMPIDs for GWR dataset
+
+Workflow:
   1. Convert LV95 (E, N) to WGS84 using pyproj
-  2. Reverse-geocode with Nominatim to get building info
-  3. Match it against the input address (and verify coords within tolerance)
+  2. Reverse-geocode with Nominatim to find best matching OSM object
+  3. Match it against the input address and coordinates (with some tolerance)
+  4. If match is valid, genereate OSMPID
+  5. Write the results back to a new CSV file
 """
 
 import math
@@ -115,8 +118,11 @@ def match_address(record: tuple, tolerance_m: float = 50.0) -> dict:
         "type": hit.get("type"),
     }
 
-# Manuel test/demo
-if __name__ == "__main__":
+
+# ------------------------------------------------------------------------------
+
+
+def test_demo():
     addresses = [
         (16, "Alte Unterrainstrasse", 9050, "Appenzell", 2749217.371, 1243016.805),
         (1, "Bahnhofstrasse", 8001, "Zürich", 2683141.0, 1247386.0),
@@ -136,3 +142,59 @@ if __name__ == "__main__":
                 f"(failed: {failed}; distance {result['distance_m']} m)"
             )
         time.sleep(1)  # Nominatim rate limit: max 1 req/sec
+
+
+def demo():
+    from pathlib import Path
+    import pandas as pd
+
+    INPUT_FILE = Path(
+        "/data/home/erti/PROJECT_repos/GovTech_Hackathon_2026/ogd-osm-bridge/showcase/GWR/data/3101/eingang_entree_entrata.csv"
+    ).resolve()
+    OSM_OUTPUT_FILE = INPUT_FILE.parent / (
+        INPUT_FILE.stem + "_matched" + INPUT_FILE.suffix
+    )
+    ROW_NAMES = ["DEINR", "STRNAME", "DPLZ4", "DPLZNAME", "DKODE", "DKODN"]
+
+    assert INPUT_FILE.exists(), f"Input file {INPUT_FILE} does not exist."
+
+    df = pd.read_csv(INPUT_FILE, delimiter="\t")
+
+    df["OSMPID"] = None
+    df["OSM_TYPE"] = None
+    df["OSM_ID"] = None
+
+    STOP = 2**32  # set to None to process all rows
+
+    for index, row in df.iterrows():
+        record = tuple(row[ROW_NAMES])
+        try:
+            result = match_address(record, tolerance_m=50.0)
+        except Exception as e:
+            print(f"Error processing row {index} with record {record}:\n{e}")
+            continue
+        if result["matched"]:
+            print(
+                f"MATCH    | {index} | {result['input']} -> "
+                f"{result['osm_type']}/{result['osm_id']} ({result['distance_m']} m)"
+            )
+            df.at[index, "OSMPID"] = None  # TODO
+            df.at[index, "OSM_TYPE"] = result["osm_type"]
+            df.at[index, "OSM_ID"] = result["osm_id"]
+        else:
+            failed = ",".join(k for k, v in result["checks"].items() if not v) or "n/a"
+            print(
+                f"NO MATCH | {index} | {result['input']} "
+                f"(failed: {failed}; distance {result['distance_m']} m)"
+            )
+        time.sleep(1)  # Nominatim rate limit: max 1 req/sec
+        df.to_csv(OSM_OUTPUT_FILE, index=False)
+
+        if index >= STOP:
+            print(f"Reached stop limit of {STOP} rows. Stopping demo.")
+            break
+
+
+# Manuel test/demo
+if __name__ == "__main__":
+    demo()
