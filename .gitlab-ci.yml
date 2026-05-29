@@ -12,19 +12,19 @@ stages:
 .default-python:
   image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
 
-uv-install:
-  extends: .default-python
-  stage: build
-  script:
-    - cd osmpid-service
-    - uv sync --locked --dev
-    - uv cache prune --ci
-  cache:
-    - key:
-        files:
-          - uv.lock
-      paths:
-        - $UV_CACHE_DIR
+# uv-install:
+#   extends: .default-python
+#   stage: build
+#   script:
+#     - cd osmpid-service
+#     - uv sync --locked --dev
+#     - uv cache prune --ci
+#   cache:
+#     - key:
+#         files:
+#           - uv.lock
+#       paths:
+#         - $UV_CACHE_DIR
 
 build-ui:
   stage: build
@@ -37,8 +37,6 @@ build-ui:
 
 push_ui_image:
   stage: push
-  only:
-    - main
   image: docker:28
   services:
     - docker:28-dind
@@ -48,6 +46,11 @@ push_ui_image:
     - docker run --privileged --rm tonistiigi/binfmt --install all
     - docker build --platform linux/arm64 -t "${CI_REGISTRY_IMAGE}/osmpid_ui:latest" .
     - docker push "${CI_REGISTRY_IMAGE}/osmpid_ui:latest"
+  # rules:
+  #   - if: '$CI_COMMIT_BRANCH == "main"'
+  #     changes:
+  #       - osmpid-service/**/*
+  #       - osmpid-core/**/*
 
 push-service-image:
   stage: push

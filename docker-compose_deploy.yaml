@@ -1,0 +1,14 @@
+services:
+  api:
+    image: registry.gitlab.com/geometalab/ogd-osm-bridge/osmpid-service
+    container_name: api
+    environment:
+      OSMPID_OSM_BACKEND: osm_api
+      OSMPID_OSM_API_ENDPOINT: "https://api.openstreetmap.org/api/0.6/"
+
+  ui:
+    image: registry.gitlab.com/geometalab/ogd-osm-bridge/osmpid-service
+    environment:
+      OSMPID_API_BASE: http://api:8000
+    depends_on:
+      - api
