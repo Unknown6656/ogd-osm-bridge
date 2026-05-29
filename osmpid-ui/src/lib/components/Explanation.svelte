@@ -24,6 +24,30 @@
 	});
 </script>
 
+<style>
+	/* Desktop: text + table side by side. Mobile: stack into a single column. */
+	.outcomes-col {
+		grid-template-columns: 0.8fr 1.2fr;
+	}
+	@media (max-width: 980px) {
+		.outcomes-col {
+			grid-template-columns: 1fr;
+			gap: 32px;
+		}
+	}
+
+	/* Desktop: request + response code blocks side by side. Mobile: stack. */
+	.api-col {
+		grid-template-columns: 1fr 1fr;
+	}
+	@media (max-width: 980px) {
+		.api-col {
+			grid-template-columns: 1fr;
+			gap: 32px;
+		}
+	}
+</style>
+
 <!-- CONCEPT -->
 <section id="concept" class="section-pad">
 	<div class="wrap">
@@ -159,7 +183,7 @@
 <!-- OUTCOMES -->
 <section id="outcomes" class="section-pad alt">
 	<div class="wrap">
-		<div class="two-col" style="grid-template-columns:0.8fr 1.2fr">
+		<div class="two-col outcomes-col">
 			<div class="section-head">
 				<span class="eyebrow"><span class="es">/</span> Outcomes · 6</span>
 				<h2 style="font-size:36px;font-weight:600;letter-spacing:-0.02em;margin:14px 0 0;line-height:1.1">
@@ -221,7 +245,7 @@
 				with the computed latest timestamp — ready to become the next <code>latest_child_timestamp</code>.
 			</p>
 		</div>
-		<div class="two-col" style="grid-template-columns:1fr 1fr;align-items:stretch">
+		<div class="two-col api-col" style="align-items:stretch">
 			<CodeBlock title="request · curl" html={curlHtml} />
 			<CodeBlock title="200 OK · application/json" html={jsonChanged} />
 		</div>
