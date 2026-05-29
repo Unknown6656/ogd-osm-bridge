@@ -55,7 +55,7 @@ class Core:
 
     def validate(self, pid: OSMPID) -> ValidationResult:
         """Validate an OSMPID against the current OSM state (SPECS §4)."""
-        el = self._service.get_element(pid.type, pid.id)
+        el = self._service.get_element(pid.type, pid.osm_id)
         if el is None:
             return ValidationResult(status="unknown")
         if not el.visible:

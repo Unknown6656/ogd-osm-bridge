@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, Sequence
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 ElementType = Literal["node", "way", "relation"]
 _VALID_TYPES: tuple[ElementType, ...] = ("node", "way", "relation")
@@ -20,8 +20,10 @@ class OSMPID:
         type "/" id "@" version [";" ISO_DATE_TIME] ["?" tag_list]
     """
 
+    id: str
+
     type: ElementType
-    id: int
+    osm_id: int
     version: int
     latest_child_timestamp: datetime | None
     tags: list[Tag]
@@ -56,10 +58,11 @@ class OSMPID:
                 tags.append(Tag(unquote(k), unquote(v) if eq else None))
 
         self.type = type_part  # type: ignore[assignment]
-        self.id = osm_id
+        self.osm_id = osm_id
         self.version = version
         self.latest_child_timestamp = ts
         self.tags = tags
+        self.id = self._build_id()
 
     @classmethod
     def from_components(
@@ -73,8 +76,29 @@ class OSMPID:
         """Build an OSMPID directly from its components, bypassing string parsing."""
         obj = cls.__new__(cls)
         obj.type = type
-        obj.id = id
+        obj.osm_id = id
         obj.version = version
         obj.latest_child_timestamp = latest_child_timestamp
         obj.tags = list(tags) if tags else []
+        obj.id = obj._build_id()
         return obj
+
+    def _build_id(self) -> str:
+        """Assemble the OSMPID string form from the components (SPECS §3.1)."""
+        result = f"{self.type}/{self.osm_id}@{self.version}"
+
+        if self.latest_child_timestamp is not None:
+            # Spec uses a trailing 'Z' for the UTC designator.
+            ts = self.latest_child_timestamp.isoformat()
+            result += ";" + ts.replace("+00:00", "Z")
+
+        if self.tags:
+            parts = []
+            for tag in self.tags:
+                if tag.value is None:
+                    parts.append(quote(tag.key))
+                else:
+                    parts.append(f"{quote(tag.key)}={quote(tag.value)}")
+            result += "?" + "&".join(parts)
+
+        return result
