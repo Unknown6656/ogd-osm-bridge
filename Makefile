@@ -15,11 +15,11 @@ export OSMPID_GEOPARQUET_PATH := $(abspath $(DATA))
 
 .PHONY: dev service ui test
 
-dev:
+dev-local:
 	$(MAKE) -j2 service ui
 
 service:
-	cd osmpid-service && uv run osmpid-service
+	cd osmpid-service && uv run fastapi run src/osmpid_service/app.py --host 0.0.0.0 --port 4010
 
 osmpid-ui/node_modules:
 	cd osmpid-ui && npm install
@@ -30,5 +30,5 @@ ui: osmpid-ui/node_modules
 test:
 	cd osmpid-core && uv run pytest
 
-dev-docker:
+dev:
 	docker compose -f docker-compose_dev.yaml up --build --watch
