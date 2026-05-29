@@ -48,9 +48,11 @@ def generate_osmpid(
         # Compute latest timestamp across all children
         latest_ts = compute_latest_timestamp(full_elements)
 
-        # Determine tags
-        if tags is None:
-            tags = {k: v for k, v in root.tags.items()}
+        tags = tags or {}
+
+        for key in tags:
+            if key not in root.tags:
+                raise ValueError(f"Tag '{key}' not found in element {element_type.value}/{element_id}")
 
         return OSMPermanentID(
             element_type=element_type,
