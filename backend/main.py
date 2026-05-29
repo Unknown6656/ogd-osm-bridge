@@ -39,7 +39,7 @@ class OSMPIDModel(BaseModel):
     def from_osmpid(cls, pid: OSMPID) -> "OSMPIDModel":
         return cls(
             type=pid.type,
-            id=pid.id,
+            id=pid.osm_id,
             version=pid.version,
             latest_child_timestamp=pid.latest_child_timestamp,
             tags=[TagModel.from_tag(t) for t in pid.tags],
@@ -80,14 +80,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(lifespan=lifespan)
 
 
-@app.post("/generate", response_model=OSMPIDModel)
-def generate(req: GenerateRequest) -> OSMPIDModel:
+@app.post("/generate")
+def generate(req: GenerateRequest) -> str:
     core: Core = app.state.core
     tags = [t.to_tag() for t in req.tags] if req.tags else None
     pid = core.generate(req.type, req.id, tags)
     if pid is None:
         raise HTTPException(status_code=404, detail="Element unknown or deleted")
-    return OSMPIDModel.from_osmpid(pid)
+    return pid.id
 
 
 @app.post("/validate", response_model=ValidateResponse)

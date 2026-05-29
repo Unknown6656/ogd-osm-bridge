@@ -75,7 +75,7 @@ def test_generate_builds_osmpid_from_current_element():
 
     assert pid is not None
     assert pid.type == "way"
-    assert pid.id == 100
+    assert pid.osm_id == 100
     assert pid.version == 7
     assert pid.latest_child_timestamp == TS_NEW
     assert pid.tags == []
