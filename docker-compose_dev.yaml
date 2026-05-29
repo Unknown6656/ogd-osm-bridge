@@ -8,12 +8,12 @@ services:
     ports:
       - "8000:8000"
     environment:
-      # OSMPID_OSM_BACKEND: osm_api
-      # OSMPID_OSM_API_ENDPOINT: "https://api.openstreetmap.org/api/0.6/"
+       OSMPID_OSM_BACKEND: osm_api
+       OSMPID_OSM_API_ENDPOINT: "https://api.openstreetmap.org/api/0.6/"
       # To use the geoparquet backend, set OSMPID_OSM_BACKEND=geoparquet,
       # uncomment the path below, and mount the dataset via the volumes block.
-      OSMPID_OSM_BACKEND: geoparquet
-      OSMPID_GEOPARQUET_PATH: /data/switzerland-parquet/parquet
+#      OSMPID_OSM_BACKEND: geoparquet
+#      OSMPID_GEOPARQUET_PATH: /data/switzerland-parquet/parquet
     volumes:
       - ./data:/data:ro
     develop:
@@ -48,9 +48,10 @@ services:
   ui:
     build:
       context: ./osmpid-ui
+      target: build
     container_name: ui
     ports:
-      - "3000:3000"
+      - "3000:5173"
     environment:
       OSMPID_API_BASE: http://api:8000
     depends_on:
@@ -61,3 +62,4 @@ services:
           path: ./osmpid-ui/src
         - action: rebuild
           path: ./osmpid-ui/package.json
+    command: ["npm", "run", "dev"]
