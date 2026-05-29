@@ -1,8 +1,6 @@
 # osmpid-ui
 
-SvelteKit frontend for the **OSM Persistent ID** (OSMPID) service. Implements
-the AIADL "Cobalt" design across three routes:
-
+SvelteKit frontend for the **OSM Persistent ID** (OSMPID) service.
 | Route       | Purpose                                                            |
 | ----------- | ----------------------------------------------------------------- |
 | `/`         | Concept home — Cobalt hero, live validate demo, full explanation. |
