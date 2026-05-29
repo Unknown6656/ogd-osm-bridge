@@ -29,8 +29,7 @@ push-ui-image:
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
     - cd osmpid-ui
-    - docker run --privileged --rm tonistiigi/binfmt --install all
-    - docker build --platform linux/arm64 -t "${CI_REGISTRY_IMAGE}/osmpid_ui:latest" .
+    - docker build -t "${CI_REGISTRY_IMAGE}/osmpid_ui:latest" .
     - docker push "${CI_REGISTRY_IMAGE}/osmpid_ui:latest"
   # rules:
   #   - if: '$CI_COMMIT_BRANCH == "main"'
