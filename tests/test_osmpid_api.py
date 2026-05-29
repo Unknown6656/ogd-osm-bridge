@@ -3,7 +3,7 @@ from enum import StrEnum
 import pytest
 import requests
 
-BASE_URL = "http://127.0.0.1:8000"
+BASE_URL = "http://127.0.0.1:4010"
 
 class VALIDATION_STATUS(StrEnum):
     """Outcomes of :func:`osmpid_core.validate`."""
@@ -114,7 +114,7 @@ def test_generate_010():
 
     assert response.status_code == 200
     assert response.json()["persistent_id"] == (
-        "way/105031896@11;2024-10-25T09:41:02Z?name,waterway=stream"
+        "way/105031896@11;2024-10-25T09:41:02Z?name&waterway=stream"
     )
 
 
@@ -327,13 +327,10 @@ def test_validate_012():
         "way/4649684;2099-12-31T23:59:59Z"
     )
 
-    assert response.status_code == 200
+    assert response.status_code == 422
     payload = response.json()
 
-    assert payload["status"] in (
-        VALIDATION_STATUS.CHANGED,
-        VALIDATION_STATUS.UNKNOWN,
-    )
+    assert payload["status"] == VALIDATION_STATUS.MALFORMED
 
 
 def test_validate_013():
@@ -358,9 +355,9 @@ def test_validate_014():
     assert response.status_code == 200
     payload = response.json()
 
-    assert payload["status"] == VALIDATION_STATUS.CHANGED
+    assert payload["status"] == VALIDATION_STATUS.UNCHANGED
     assert payload["persistent_id"] == (
-        "way/105031896@11;2026-05-29T09:57:44Z"
+        "way/105031896@11;2024-10-25T09:41:02Z"
     )
 
 
@@ -372,9 +369,9 @@ def test_validate_015():
     assert response.status_code == 200
     payload = response.json()
 
-    assert payload["status"] == VALIDATION_STATUS.CHANGED
+    assert payload["status"] == VALIDATION_STATUS.UNCHANGED
     assert payload["persistent_id"] == (
-        "node/1026123456@2;2026-05-29T09:57:44Z"
+        "node/1026123456@1;2010-12-07T09:35:17Z"
     )
 
 
