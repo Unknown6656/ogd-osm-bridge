@@ -4,9 +4,9 @@ PostGIS-in-Docker plus a one-shot `osm2pgsql` import service.
 
 ## Layout
 
-- `docker-compose.yml` — `db` (PostGIS) + `import` (profile-gated `osm2pgsql` runner)
-- `importer/Dockerfile` — minimal Debian image with `osm2pgsql`
-- `initdb/01-extensions.sql` — runs once on first DB init; creates `postgis` + `hstore`
+- `docker-compose.yml` — `db` (PostGIS) + `import` (profile-gated runner)
+- `Dockerfile` — minimal Debian image with `osm2pgsql` + `psql`
+- `import.sh` — runs on each import: ensures `postgis` + `hstore` extensions (idempotent), then `osm2pgsql --create`
 - `data/` — bind-mounted into the import container at `/data`; put your `.pbf` here
 - `.env.example` — copy to `.env` and tweak
 
