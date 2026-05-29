@@ -1,148 +1,119 @@
 <script lang="ts">
-  import type { ValidationResult } from '$lib/api';
-  import StatusBadge from './StatusBadge.svelte';
-  import CopyButton from './CopyButton.svelte';
+	import { TriangleAlert, Minus, ExternalLink } from '@lucide/svelte';
+	import Anatomy from './Anatomy.svelte';
+	import CopyButton from './CopyButton.svelte';
+	import CodeBlock from './CodeBlock.svelte';
+	import { parse, highlightJSON } from '$lib/osmpid';
+	import type { ValidateResponse } from '$lib/api';
 
-  interface Props {
-    result: ValidationResult;
-    /**
-     * The original OSMPID the user submitted. Used so the `changed` view can
-     * show a "before vs. after" diff between the stale and the freshly
-     * generated persistent_id.
-     */
-    submittedId?: string;
-  }
+	interface Props {
+		raw: string;
+		result: ValidateResponse;
+		/** `demo` adds a collapsible JSON body; `full` leaves the page to render code blocks. */
+		mode?: 'demo' | 'full';
+	}
+	let { raw, result, mode = 'demo' }: Props = $props();
 
-  const { result, submittedId }: Props = $props();
+	const LABELS: Record<string, string> = {
+		unchanged: 'Unchanged',
+		changed: 'Changed',
+		deleted: 'Deleted',
+		unknown: 'Unknown',
+		malformed: 'Malformed'
+	};
+	const LINES: Record<string, string> = {
+		unchanged:
+			'Version, child elements and tags all match. The reference still resolves to the same object state.',
+		changed: 'The object state has moved on. A refreshed OSMPID is available below.',
+		deleted: 'The object is no longer visible in OSM (visible=false).',
+		unknown: 'No object with this element_type + element_id has ever existed in OSM.',
+		malformed:
+			'The string could not be parsed against the OSMPID grammar — check the format type/id@version;timestamp?tags.'
+	};
 
-  const osmLink = $derived(
-    result.status === 'unchanged' && result.element_type && result.element_id
-      ? `https://www.openstreetmap.org/${result.element_type}/${result.element_id}`
-      : null
-  );
-
-  const reasonChips = $derived.by(() => {
-    if (result.status !== 'changed' || !result.changed_reason) return [] as string[];
-    const r = result.changed_reason;
-    const out: string[] = [];
-    if (r.version_changed) out.push('version_changed');
-    if (r.child_changed) out.push('child_changed');
-    if (r.tag_changed) out.push('tag_changed');
-    return out;
-  });
+	let body = $derived(result.body);
+	let status = $derived(body.status);
+	let parsedInput = $derived(parse(raw));
+	let reasonEntries = $derived(
+		body.changed_reason
+			? (Object.entries(body.changed_reason) as [string, boolean][])
+			: []
+	);
 </script>
 
-<section
-  class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
-  data-testid="validation-result"
-  data-status={result.status}
-  aria-labelledby="result-heading"
->
-  <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <h2 id="result-heading" class="text-lg font-semibold text-slate-800">
-      Result
-    </h2>
-    <StatusBadge status={result.status} />
-  </header>
+{#if parsedInput.valid}
+	<div style="margin-bottom:16px">
+		<Anatomy value={parsedInput} fontSize="16px" />
+	</div>
+{:else}
+	<div
+		style="margin-bottom:16px;font-family:var(--font-mono);font-size:14px;color:var(--fg-3);word-break:break-all"
+	>
+		{raw || '—'}
+	</div>
+{/if}
 
-  {#if result.status === 'unchanged'}
-    <p class="mb-3 text-sm text-slate-600">
-      This persistent ID still resolves to the same OSM state.
-    </p>
-    <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-      {#if result.persistent_id}
-        <div class="sm:col-span-2">
-          <dt class="font-medium text-slate-500">persistent_id</dt>
-          <dd class="break-all font-mono text-slate-900">{result.persistent_id}</dd>
-        </div>
-      {/if}
-      <div>
-        <dt class="font-medium text-slate-500">element</dt>
-        <dd class="font-mono text-slate-900">
-          {result.element_type}/{result.element_id}
-        </dd>
-      </div>
-      <div>
-        <dt class="font-medium text-slate-500">version</dt>
-        <dd class="font-mono text-slate-900">{result.version}</dd>
-      </div>
-    </dl>
-    {#if osmLink}
-      <p class="mt-4">
-        <a
-          href={osmLink}
-          target="_blank"
-          rel="noreferrer noopener"
-          class="inline-flex items-center gap-1 rounded-md bg-sky-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-          data-testid="osm-link"
-        >
-          Open in OpenStreetMap
-          <span aria-hidden="true">&#8599;</span>
-        </a>
-      </p>
-    {/if}
-  {:else if result.status === 'changed'}
-    <p class="mb-3 text-sm text-slate-700">
-      The OSM object has moved on since this persistent ID was issued. A new
-      one has been computed below.
-    </p>
-    <div class="space-y-3 text-sm">
-      {#if submittedId}
-        <div>
-          <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Old (submitted)</p>
-          <p class="break-all font-mono text-slate-500 line-through" data-testid="old-pid">
-            {submittedId}
-          </p>
-        </div>
-      {/if}
-      {#if result.persistent_id}
-        <div>
-          <p class="text-xs font-medium uppercase tracking-wide text-slate-500">New</p>
-          <div class="flex flex-wrap items-center gap-2">
-            <p class="break-all font-mono text-slate-900" data-testid="new-pid">
-              {result.persistent_id}
-            </p>
-            <CopyButton value={result.persistent_id} />
-          </div>
-        </div>
-      {/if}
-      {#if reasonChips.length > 0}
-        <div>
-          <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Reasons</p>
-          <ul class="mt-1 flex flex-wrap gap-1.5" aria-label="Reasons the persistent ID changed">
-            {#each reasonChips as reason (reason)}
-              <li
-                class="inline-flex items-center rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-xs text-amber-900"
-                data-testid="reason-{reason}"
-              >
-                {reason}
-              </li>
-            {/each}
-          </ul>
-        </div>
-      {/if}
-    </div>
-  {:else if result.status === 'deleted'}
-    <p class="mb-3 text-sm text-slate-700">
-      The referenced OSM object has been deleted upstream
-      (<code class="font-mono">visible=false</code>).
-    </p>
-    {#if result.element_type && result.element_id}
-      <p class="font-mono text-sm text-slate-900">
-        {result.element_type}/{result.element_id}
-      </p>
-    {/if}
-  {:else if result.status === 'unknown'}
-    <p class="text-sm text-slate-700">
-      No object with that identifier was ever known to OSM. Double-check the
-      element type and id.
-    </p>
-  {:else if result.status === 'malformed'}
-    <p class="text-sm text-slate-700">
-      The persistent ID could not be parsed against the OSMPID grammar.
-      Make sure you copied the entire string, including any
-      <code class="font-mono">@</code> version and trailing
-      <code class="font-mono">?tag</code> list.
-    </p>
-  {/if}
-</section>
+<div class="result-status">
+	<span class="status-badge {status}"><span class="d"></span>{LABELS[status]}</span>
+	<span class="status-http">HTTP {result.httpText}</span>
+</div>
+<div class="status-line">{LINES[status]}</div>
+
+{#if status === 'changed' && body.changed_reason}
+	<div class="reasons">
+		{#each reasonEntries as [key, val]}
+			<div class="reason {val ? 'yes' : 'no'}">
+				<span class="ri">
+					{#if val}<TriangleAlert size={14} />{:else}<Minus size={14} />{/if}
+				</span>
+				<span class="rk">{key}</span>
+				<span class="rv">{val ? 'true' : 'false'}</span>
+			</div>
+		{/each}
+	</div>
+
+	{#if body.persistent_id}
+		<div class="newid">
+			<div class="nl">Updated permanent_id</div>
+			<div class="newid-box">
+				<span class="v">{body.persistent_id}</span>
+				<CopyButton text={body.persistent_id} />
+			</div>
+		</div>
+	{/if}
+{/if}
+
+{#if result.lastModified}
+	<div
+		class="status-line"
+		style="margin-top:12px;font-family:var(--font-mono);font-size:11.5px;color:var(--fg-4)"
+	>
+		Last-Modified: {result.lastModified}
+	</div>
+{/if}
+
+{#if status === 'unchanged' && body.element_type && body.element_id}
+	<div style="margin-top:14px">
+		<a
+			class="copy-btn"
+			style="text-decoration:none"
+			href="https://www.openstreetmap.org/{body.element_type}/{body.element_id}"
+			target="_blank"
+			rel="noopener"
+		>
+			<ExternalLink size={12} /> Show on OpenStreetMap
+		</a>
+	</div>
+{/if}
+
+{#if mode === 'demo'}
+	<details class="json-toggle" style="margin-top:16px">
+		<summary
+			style="font-family:var(--font-mono);font-size:11.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--fg-3);cursor:pointer"
+			>Response body (JSON)</summary
+		>
+		<div class="code-block" style="margin-top:10px">
+			<div class="code-body"><pre>{@html highlightJSON(body)}</pre></div>
+		</div>
+	</details>
+{/if}

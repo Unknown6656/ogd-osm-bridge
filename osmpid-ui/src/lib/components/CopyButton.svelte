@@ -1,48 +1,34 @@
 <script lang="ts">
-  interface Props {
-    value: string;
-    label?: string;
-  }
+	import { Copy, Check } from '@lucide/svelte';
 
-  const { value, label = 'Copy' }: Props = $props();
+	interface Props {
+		text: string;
+		label?: string;
+		/** Apply the design's `copy-btn` chrome. */
+		class?: string;
+	}
 
-  let copied = $state(false);
-  let timer: ReturnType<typeof setTimeout> | null = null;
+	let { text, label = 'Copy', class: cls = '' }: Props = $props();
 
-  async function copy() {
-    try {
-      if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(value);
-      } else {
-        // Fallback for environments without the Clipboard API
-        const ta = document.createElement('textarea');
-        ta.value = value;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'absolute';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-      }
-      copied = true;
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => {
-        copied = false;
-      }, 1500);
-    } catch (err) {
-      console.error('copy failed', err);
-    }
-  }
+	let done = $state(false);
+	let timer: ReturnType<typeof setTimeout> | undefined;
+
+	async function copy() {
+		try {
+			await navigator.clipboard?.writeText(text);
+		} catch {
+			/* clipboard unavailable (e.g. insecure context) — ignore */
+		}
+		done = true;
+		clearTimeout(timer);
+		timer = setTimeout(() => (done = false), 1400);
+	}
 </script>
 
-<button
-  type="button"
-  onclick={copy}
-  class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-  data-testid="copy-button"
-  aria-live="polite"
->
-  <span aria-hidden="true">{copied ? '✓' : '⧉'}</span>
-  <span>{copied ? 'Copied' : label}</span>
+<button type="button" class="copy-btn {cls}" class:done onclick={copy}>
+	{#if done}
+		<Check size={12} /> Copied
+	{:else}
+		<Copy size={12} /> {label}
+	{/if}
 </button>
