@@ -7,23 +7,16 @@
 # Build context expected to be the *package* directory:
 #   docker build -t osmpid-service -f packages/osmpid-service/Dockerfile packages/osmpid-service
 
-FROM python:3.12-slim AS builder
+FROM python:3.12-slim
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
-WORKDIR /build
-COPY pyproject.toml ./
-COPY README.md ./
-COPY src ./src
-RUN uv build --wheel
+WORKDIR /app
 
-FROM python:3.12-slim AS runtime
-RUN useradd -m -u 1000 app \
- && pip install --no-cache-dir uv
-COPY --from=builder /build/dist/*.whl /tmp/
-RUN pip install --no-cache-dir /tmp/*.whl \
- && rm /tmp/*.whl
-USER app
-EXPOSE 8000
-ENV OSMPID_HOST=0.0.0.0 \
-    OSMPID_PORT=8000 \
-    PYTHONUNBUFFERED=1
-CMD ["osmpid-service"]
+COPY pyproject.toml uv.lock ./
+COPY --from=core . /osmpid-core
+
+
+RUN uv sync --frozen --no-dev
+
+COPY . .
+
+CMD uv run fastapi run src/osmpid_service/app.py --host 0.0.0 --port 8000

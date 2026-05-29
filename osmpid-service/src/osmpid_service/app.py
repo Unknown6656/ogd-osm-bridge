@@ -61,47 +61,30 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
                 close()
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Construct the FastAPI app."""
-    settings = settings or get_settings()
+settings = get_settings()
 
-    app = FastAPI(
-        title="OSMPID Service",
-        version=__version__,
-        summary="OpenStreetMap Persistent ID (OSMPID) generation and validation service.",
-        license_info={"name": "MIT"},
-        lifespan=_lifespan,
-    )
-    app.state.settings = settings
-    app.state.osm_client = None
+app = FastAPI(
+    title="OSMPID Service",
+    version=__version__,
+    summary="OpenStreetMap Persistent ID (OSMPID) generation and validation service.",
+    license_info={"name": "MIT"},
+    lifespan=_lifespan,
+)
+app.state.settings = settings
+app.state.osm_client = None
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_credentials=False,
-        allow_methods=["GET"],
-        allow_headers=["*"],
-        expose_headers=["X-Request-ID", "Last-Modified"],
-    )
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["*"],
+    expose_headers=["X-Request-ID", "Last-Modified"],
+)
 
-    app.add_exception_handler(RequestValidationError, _contract_422_handler)
+app.add_exception_handler(RequestValidationError, _contract_422_handler)
 
-    app.include_router(validate_route.router)
-    app.include_router(generate_route.router)
-    app.include_router(health_route.router)
+app.include_router(validate_route.router)
+app.include_router(generate_route.router)
+app.include_router(health_route.router)
 
-    return app
-
-
-def run() -> None:  # pragma: no cover - thin uvicorn wrapper
-    """Entrypoint for the ``osmpid-service`` console script."""
-    import uvicorn
-
-    settings = get_settings()
-    uvicorn.run(
-        "osmpid_service.app:create_app",
-        factory=True,
-        host=settings.host,
-        port=settings.port,
-        log_level=settings.log_level.lower(),
-    )
