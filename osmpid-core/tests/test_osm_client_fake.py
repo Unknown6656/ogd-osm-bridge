@@ -27,9 +27,9 @@ from osmpid_core.osm_client import (
     OsmElement,
 )
 
-# Shared fixtures live at the repository root, three levels above this
-# test file (``packages/osmpid-core/tests/test_osm_client_fake.py``).
-REPO_ROOT = Path(__file__).resolve().parents[3]
+# Shared fixtures live at the repository root, two levels above this
+# test file (``osmpid-core/tests/test_osm_client_fake.py``).
+REPO_ROOT = Path(__file__).resolve().parents[2]
 OSM_FIXTURE_DIR = REPO_ROOT / "tests" / "fixtures" / "osm"
 
 
@@ -398,7 +398,7 @@ class TestOsmElementValidation:
         return datetime(2026, 1, 1, tzinfo=UTC)
 
     def test_rejects_non_element_type(self) -> None:
-        with pytest.raises(ValueError, match="element_type"):
+        with pytest.raises(ValueError, match="ElementType|enum"):
             OsmElement(
                 element_type="node",  # type: ignore[arg-type]
                 element_id=1,
@@ -408,7 +408,7 @@ class TestOsmElementValidation:
             )
 
     def test_rejects_non_int_id(self) -> None:
-        with pytest.raises(ValueError, match="element_id must be an int"):
+        with pytest.raises(ValueError, match="valid integer"):
             OsmElement(
                 element_type=ElementType.NODE,
                 element_id="1",  # type: ignore[arg-type]
@@ -418,7 +418,7 @@ class TestOsmElementValidation:
             )
 
     def test_rejects_bool_id(self) -> None:
-        with pytest.raises(ValueError, match="element_id must be an int"):
+        with pytest.raises(ValueError, match="valid integer"):
             OsmElement(
                 element_type=ElementType.NODE,
                 element_id=True,
@@ -428,7 +428,7 @@ class TestOsmElementValidation:
             )
 
     def test_rejects_non_positive_id(self) -> None:
-        with pytest.raises(ValueError, match="element_id must be > 0"):
+        with pytest.raises(ValueError, match="greater than 0"):
             OsmElement(
                 element_type=ElementType.NODE,
                 element_id=0,
@@ -438,7 +438,7 @@ class TestOsmElementValidation:
             )
 
     def test_rejects_non_int_version(self) -> None:
-        with pytest.raises(ValueError, match="version must be an int"):
+        with pytest.raises(ValueError, match="valid integer"):
             OsmElement(
                 element_type=ElementType.NODE,
                 element_id=1,
@@ -448,7 +448,7 @@ class TestOsmElementValidation:
             )
 
     def test_rejects_bool_version(self) -> None:
-        with pytest.raises(ValueError, match="version must be an int"):
+        with pytest.raises(ValueError, match="valid integer"):
             OsmElement(
                 element_type=ElementType.NODE,
                 element_id=1,
@@ -458,7 +458,7 @@ class TestOsmElementValidation:
             )
 
     def test_rejects_non_positive_version(self) -> None:
-        with pytest.raises(ValueError, match="version must be > 0"):
+        with pytest.raises(ValueError, match="greater than 0"):
             OsmElement(
                 element_type=ElementType.NODE,
                 element_id=1,
@@ -468,7 +468,7 @@ class TestOsmElementValidation:
             )
 
     def test_rejects_non_datetime_timestamp(self) -> None:
-        with pytest.raises(ValueError, match="timestamp must be a datetime"):
+        with pytest.raises(ValueError, match="valid datetime"):
             OsmElement(
                 element_type=ElementType.NODE,
                 element_id=1,
@@ -488,7 +488,7 @@ class TestOsmElementValidation:
             )
 
     def test_rejects_non_bool_visible(self) -> None:
-        with pytest.raises(ValueError, match="visible must be a bool"):
+        with pytest.raises(ValueError, match="valid boolean"):
             OsmElement(
                 element_type=ElementType.NODE,
                 element_id=1,
