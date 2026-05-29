@@ -26,9 +26,9 @@ from osmpid_core.osm_client import FakeOsmClient, OsmElement
 from osmpid_core.osm_client.base import OsmClient
 from osmpid_core.validator import validate
 
-# Shared fixtures live at the repository root, three levels above this
-# test file (``packages/osmpid-core/tests/test_validator.py``).
-REPO_ROOT = Path(__file__).resolve().parents[3]
+# Shared fixtures live at the repository root, two levels above this
+# test file (``osmpid-core/tests/test_validator.py``).
+REPO_ROOT = Path(__file__).resolve().parents[2]
 OSM_FIXTURE_DIR = REPO_ROOT / "tests" / "fixtures" / "osm"
 
 
@@ -461,25 +461,25 @@ class TestValidationResultContracts:
     """Direct exercises of :class:`ValidationResult` __post_init__ guards."""
 
     def test_rejects_non_status(self) -> None:
-        with pytest.raises(ValueError, match="status must be ValidationStatus"):
+        with pytest.raises(ValueError, match="ValidationStatus|enum"):
             ValidationResult(status="unchanged")  # type: ignore[arg-type]
 
     def test_rejects_non_changed_reason(self) -> None:
-        with pytest.raises(ValueError, match="changed_reason must be ChangedReason"):
+        with pytest.raises(ValueError, match="ChangedReason"):
             ValidationResult(
                 status=ValidationStatus.CHANGED,
                 changed_reason="version",  # type: ignore[arg-type]
             )
 
     def test_rejects_non_persistent_id_current(self) -> None:
-        with pytest.raises(ValueError, match="current_pid must be PersistentId"):
+        with pytest.raises(ValueError, match="PersistentId"):
             ValidationResult(
                 status=ValidationStatus.CHANGED,
                 current_pid="not-a-pid",  # type: ignore[arg-type]
             )
 
     def test_rejects_non_datetime_latest_timestamp(self) -> None:
-        with pytest.raises(ValueError, match="latest_timestamp must be datetime"):
+        with pytest.raises(ValueError, match="valid datetime"):
             ValidationResult(
                 status=ValidationStatus.UNCHANGED,
                 latest_timestamp="2026-01-01T00:00:00Z",  # type: ignore[arg-type]

@@ -15,6 +15,11 @@ import time
 import requests
 from pyproj import Transformer
 
+import osmpid_core
+from osmpid_core.parser import serialize
+from osmpid_core.parser import parse
+from osmpid_core.osm_client import GeoParquetClient, OsmApiClient
+
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse"
 HEADERS = {"User-Agent": "osmpid-showcase-gwr/1.0"}  # required by Nominatim ToS
 
@@ -169,26 +174,39 @@ def demo():
     for index, row in df.iterrows():
         record = tuple(row[ROW_NAMES])
         try:
-            result = match_address(record, tolerance_m=50.0)
+            match_result = match_address(record, tolerance_m=50.0)
         except Exception as e:
             print(f"Error processing row {index} with record {record}:\n{e}")
             continue
-        if result["matched"]:
+        if match_result["matched"]:
             print(
-                f"MATCH    | {index} | {result['input']} -> "
-                f"{result['osm_type']}/{result['osm_id']} ({result['distance_m']} m)"
+                f"MATCH    | {index} | {match_result['input']} -> "
+                f"{match_result['osm_type']}/{match_result['osm_id']} ({match_result['distance_m']} m)"
             )
-            df.at[index, "OSMPID"] = None  # TODO
-            df.at[index, "OSM_TYPE"] = result["osm_type"]
-            df.at[index, "OSM_ID"] = result["osm_id"]
+            osmpid_result = osmpid_core.generate(
+                element_type=osmpid_core.ElementType(match_result["osm_type"]),
+                element_id=match_result["osm_id"],
+                # tags=[{"building": ""}],
+                client=OsmApiClient(),
+            )
+
+            if osmpid_result is None:
+                print(
+                    f"FAILED   | {index} | {match_result}"
+                )
+                continue
+
+            df.at[index, "OSMPID"] = serialize(osmpid_result)
+            df.at[index, "OSM_TYPE"] = match_result["osm_type"]
+            df.at[index, "OSM_ID"] = match_result["osm_id"]
         else:
-            failed = ",".join(k for k, v in result["checks"].items() if not v) or "n/a"
+            failed = ",".join(k for k, v in match_result["checks"].items() if not v) or "n/a"
             print(
-                f"NO MATCH | {index} | {result['input']} "
-                f"(failed: {failed}; distance {result['distance_m']} m)"
+                f"NO MATCH | {index} | {match_result['input']} "
+                f"(failed: {failed}; distance {match_result['distance_m']} m)"
             )
         time.sleep(1)  # Nominatim rate limit: max 1 req/sec
-        df.to_csv(OSM_OUTPUT_FILE, index=False)
+        df.to_csv(OSM_OUTPUT_FILE, index=False, sep="\t")
 
         if index >= STOP:
             print(f"Reached stop limit of {STOP} rows. Stopping demo.")
