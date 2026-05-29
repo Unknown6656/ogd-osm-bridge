@@ -1,6 +1,27 @@
 # TEST CASES
+Given the following enums and functions:
+```python
+class VALIDATION_STATUS(StrEnum):
+    UNCHANGED = "unchanged"
+    CHANGED = "changed"
+    DELETED = "deleted"
+    UNKNOWN = "unknown"
+    MALFORMED = "malformed"
+
+class OSM_TYPES(StrEnum):
+    NODE = "node"
+    WAY = "way"
+    RELATION = "relation"
+
+
+def generate(osm_type: OSM_TYPES, osm_id: int, tags: str | None = None) -> str | None: ...
+
+def validate(osmpid: str) -> str | None: ...
+```
+
 
 ## `generate` function
+To test the `generate` function, we use the following test cases:
 
 | Test case name | Input Type | OSM Input ID   | Input tags                     | Expected result                                     | Generated OSMPID                                                     |
 |----------------|------------|----------------|--------------------------------|-----------------------------------------------------|----------------------------------------------------------------------|
@@ -25,6 +46,7 @@
 
 
 ## `validate` function
+To test the `validate` function, we use the following test cases:
 
 | Test case name | Given input value (OSMPID)                           | Validation result (and optional reason/explanation)| Corrected/revised OSMPID                                             |
 |----------------|------------------------------------------------------|----------------------------------------------------|----------------------------------------------------------------------|
