@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import ConfigDict, Field, field_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
 from pydantic.dataclasses import dataclass
 
 _MODEL_CONFIG = ConfigDict(strict=True)
@@ -53,6 +53,20 @@ class PersistentId:
     @classmethod
     def _check_utc(cls, v: datetime | None) -> datetime | None:
         return _require_utc(v)
+
+    @model_validator(mode="after")
+    def _reject_timestamp_on_node(self) -> PersistentId:
+        # Nodes have no children, so a child-timestamp is structurally
+        # meaningless; carrying one would let validator.is_child_changed
+        # silently ignore it and mask real change-detection bugs.
+        if (
+            self.element_type is ElementType.NODE
+            and self.latest_child_timestamp is not None
+        ):
+            raise ValueError(
+                "latest_child_timestamp is not permitted on a node — nodes have no children"
+            )
+        return self
 
 
 class ValidationStatus(StrEnum):
