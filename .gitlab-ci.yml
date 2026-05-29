@@ -1,7 +1,7 @@
 variables:
   UV_VERSION: "0.11.17"
   PYTHON_VERSION: "3.13"
-  BASE_LAYER: bookworm
+  BASE_LAYER: alpine
   UV_LINK_MODE: copy
   UV_CACHE_DIR: .uv-cache
 
