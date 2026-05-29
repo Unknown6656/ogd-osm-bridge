@@ -27,9 +27,9 @@ uv-install:
 
 build-service:
   stage: build
-  image: docker:latest
+  image: docker:29
   services:
-    - docker:latest-dind
+    - docker:29-dind
   variables:
     IMAGE: $CI_REGISTRY_IMAGE/osmpid-service:staging
   script:
