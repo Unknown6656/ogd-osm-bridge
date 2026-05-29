@@ -9,27 +9,30 @@
  *     VITE_API_BASE=http://localhost:8000 pnpm run dev
  */
 
-import type { components, paths } from './api.d';
+import type { components, paths } from "./api.d";
 
 // ---- Re-exported response types --------------------------------------------
 
-export type ValidationStatus = components['schemas']['ValidationStatus'];
-export type ElementType = components['schemas']['ElementType'];
-export type Tag = components['schemas']['Tag'];
-export type ChangedReason = components['schemas']['ChangedReason'];
-export type ValidationResult = components['schemas']['ValidationResult'];
-export type GenerateResponse = components['schemas']['GenerateResponse'];
-export type HealthResponse = components['schemas']['HealthResponse'];
-export type ErrorResponse = components['schemas']['ErrorResponse'];
+export type ValidationStatus = components["schemas"]["ValidationStatus"];
+export type ElementType = components["schemas"]["ElementType"];
+export type Tag = components["schemas"]["Tag"];
+export type ChangedReason = components["schemas"]["ChangedReason"];
+export type ValidationResult = components["schemas"]["ValidationResult"];
+export type GenerateResponse = components["schemas"]["GenerateResponse"];
+export type HealthResponse = components["schemas"]["HealthResponse"];
+export type ErrorResponse = components["schemas"]["ErrorResponse"];
 
 // ---- Configuration ---------------------------------------------------------
 
-export const DEFAULT_API_BASE = 'http://localhost:4010';
+export const DEFAULT_API_BASE = "http://localhost:4000";
 
 function apiBase(): string {
   // `import.meta.env` is replaced by Vite at build time.
-  const fromEnv = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE) || '';
-  return (fromEnv || DEFAULT_API_BASE).replace(/\/+$/, '');
+  const fromEnv =
+    (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_BASE) ||
+    process.env.VITE_API_BASE ||
+    "";
+  return (fromEnv || DEFAULT_API_BASE).replace(/\/+$/, "");
 }
 
 // ---- Error helpers ---------------------------------------------------------
@@ -40,7 +43,7 @@ export class ApiError extends Error {
 
   constructor(status: number, message: string, body: unknown) {
     super(message);
-    this.name = 'ApiError';
+    this.name = "ApiError";
     this.status = status;
     this.body = body;
   }
@@ -68,8 +71,8 @@ async function readJson<T>(res: Response): Promise<T> {
 export async function validate(id: string): Promise<ValidationResult> {
   const url = `${apiBase()}/validate?id=${encodeURIComponent(id)}`;
   const res = await fetch(url, {
-    method: 'GET',
-    headers: { Accept: 'application/json' }
+    method: "GET",
+    headers: { Accept: "application/json" },
   });
 
   // 200 and 422 both carry a ValidationResult body — 422 is the canonical
@@ -78,8 +81,14 @@ export async function validate(id: string): Promise<ValidationResult> {
     return readJson<ValidationResult>(res);
   }
 
-  const body = await readJson<ErrorResponse>(res).catch(() => ({}) as ErrorResponse);
-  throw new ApiError(res.status, body.detail || body.error || `validate failed (HTTP ${res.status})`, body);
+  const body = await readJson<ErrorResponse>(res).catch(
+    () => ({}) as ErrorResponse,
+  );
+  throw new ApiError(
+    res.status,
+    body.detail || body.error || `validate failed (HTTP ${res.status})`,
+    body,
+  );
 }
 
 /**
@@ -88,21 +97,27 @@ export async function validate(id: string): Promise<ValidationResult> {
 export async function generate(
   type: ElementType,
   id: number,
-  tags?: string
+  tags?: string,
 ): Promise<GenerateResponse> {
   const params = new URLSearchParams({ type, id: String(id) });
   if (tags && tags.trim()) {
-    params.set('tags', tags.trim());
+    params.set("tags", tags.trim());
   }
   const url = `${apiBase()}/generate?${params.toString()}`;
   const res = await fetch(url, {
-    method: 'GET',
-    headers: { Accept: 'application/json' }
+    method: "GET",
+    headers: { Accept: "application/json" },
   });
 
   if (!res.ok) {
-    const body = await readJson<ErrorResponse>(res).catch(() => ({}) as ErrorResponse);
-    throw new ApiError(res.status, body.detail || body.error || `generate failed (HTTP ${res.status})`, body);
+    const body = await readJson<ErrorResponse>(res).catch(
+      () => ({}) as ErrorResponse,
+    );
+    throw new ApiError(
+      res.status,
+      body.detail || body.error || `generate failed (HTTP ${res.status})`,
+      body,
+    );
   }
   return readJson<GenerateResponse>(res);
 }
@@ -110,11 +125,15 @@ export async function generate(
 /** GET /healthz */
 export async function health(): Promise<HealthResponse> {
   const res = await fetch(`${apiBase()}/healthz`, {
-    method: 'GET',
-    headers: { Accept: 'application/json' }
+    method: "GET",
+    headers: { Accept: "application/json" },
   });
   if (!res.ok) {
-    throw new ApiError(res.status, `health check failed (HTTP ${res.status})`, null);
+    throw new ApiError(
+      res.status,
+      `health check failed (HTTP ${res.status})`,
+      null,
+    );
   }
   return readJson<HealthResponse>(res);
 }

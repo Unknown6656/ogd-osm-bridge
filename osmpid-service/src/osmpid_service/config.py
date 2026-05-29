@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     # ``None`` falls back to the console span exporter (dev default).
     otlp_endpoint: str | None = None
 
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+    cors_origins: list[str] = Field(default_factory=lambda: ["*"])
 
 
 def get_settings() -> Settings:

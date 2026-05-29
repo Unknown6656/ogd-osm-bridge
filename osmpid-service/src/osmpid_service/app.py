@@ -75,11 +75,9 @@ app.state.osm_client = None
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
-    allow_credentials=False,
-    allow_methods=["GET"],
+    allow_origins=["*"],
+    allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Request-ID", "Last-Modified"],
 )
 
 app.add_exception_handler(RequestValidationError, _contract_422_handler)
