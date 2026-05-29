@@ -8,4 +8,8 @@ dependencies = [
     "pandas>=3.0.3",
     "pyproj>=3.7.2",
     "requests>=2.34.2",
+    "osmpid-core",
 ]
+
+[tool.uv.sources]
+osmpid-core = { path = "../../osmpid-core", editable = true }
