@@ -30,7 +30,7 @@ class TestGenerateNode:
         assert ospid.element_type == OSMElementType.NODE
         assert ospid.osm_id == 2641352539
         assert ospid.version_number == 7
-        assert ospid.tags == {"amenity": "bar", "name": "Test Bar"}
+        assert ospid.tags == {}
 
     @responses.activate
     def test_generate_with_custom_tags(self, client):

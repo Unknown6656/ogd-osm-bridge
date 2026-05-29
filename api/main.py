@@ -3,13 +3,40 @@
 from fastapi import FastAPI, Query
 from fastapi.responses import JSONResponse
 
-from osmpid import validate_osmpid, ValidationStatus
+from osmpid import validate_osmpid, generate_osmpid, ValidationStatus, OSMElementType
 
 app = FastAPI(
     title="OSMPID Service",
     description="OSM Persistent ID validation service",
     version="0.1.0",
 )
+
+def parse_tags(tags: list[str]) -> dict[str, str]:
+    result = {}
+    for item in tags:
+        if "=" in item:
+            key, value = item.split("=", 1)
+            result[key] = value
+        else:
+            result[item] = None
+    return result
+
+@app.get("/generate")
+async def generate(
+    type: OSMElementType, 
+    id: int = Query("OSM ID..."),
+    tags: list[str]= Query(default=[])):
+    """Generate an OSMPID."""
+
+    try:
+        osm_pid = generate_osmpid(element_type=type, element_id=id, tags=parse_tags(tags))
+        return JSONResponse(status_code=200, content={"osmpid": str(osm_pid)})
+    except ValueError as e:
+        return JSONResponse(
+            status_code=422,
+            content={"status": "malformed"}
+        )
+
 
 
 @app.get("/validate")
