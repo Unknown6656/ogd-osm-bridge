@@ -7,25 +7,34 @@
 | `relation/17175264` | deleted: `false`, version: `3`,  timestamp: `2024-03-03T22:28:57Z` | `relation/17175264@3;2024-03-03T22:28:57Z` |
 | `relation/7175162`  | deleted: `true`,  version: `1`,  timestamp: `2025-09-15T13:31:40Z` | `relation/7175162@1;2025-09-15T13:31:40Z`  |
 | `way/4649684`       | deleted: `false`, version: `78`, timestamp: `2026-04-05T21:05:48Z` | `way/4649684@78;2026-04-05T21:05:48Z`      |
+| `node/1156859279`   | deleted: `false`, version: `1`,  timestamp: `2011-02-16T22:08:09Z` | `node/1156859279@1;2011-02-16T22:08:09Z`   |
 
 
 ## `validate` function
 
-| given                                                | result / reason                      | corrected/revised output                   |
-|------------------------------------------------------|--------------------------------------|--------------------------------------------|
-| `relation/17175264`                                  | `updated/changed`                    | `relation/17175264@3;2024-03-03T22:28:57Z` |
-| `relation/7175162`                                   | `deleted`                            | `relation/7175162@1;2025-09-15T13:31:40Z`  |
-| `way/4649684`                                        | `updated/changed`                    | `way/4649684@78;2026-04-05T21:05:48Z`      |
-| `relation/17175264@3;2024-03-03T22:28:57Z`           | `ok`                                 |                                            |
-| `relation/7175162@1;2025-09-15T13:31:40Z`            | `deleted`                            |                                            |
-| `way/4649684@78;2026-04-05T21:05:48Z`                | `ok`                                 |                                            |
-| `way/4649684@78;2026-04-05T21:05:48Z?military=range` | `ok`                                 |                                            |
-| `way/4649684@78;2026-04-05T21:05:48Z?military`       | `ok`                                 |                                            |
-| `way/4649684@1;2007-05-25T17:40:52Z`                 | `updated/changed`                    | `way/4649684@78;2026-04-05T21:05:48Z`      |
-| `way/4649684@78;2026-04-05T21:05:48Z?building`       | `not found`                          |                                            |
-| `way/4649684@9999`                                   | `updated/changed`, unknown version   | `way/4649684@78;2026-04-05T21:05:48Z`      |
-| `way/4649684;2099-12-31T23:59:59Z`                   | `updated/changed`, unknown timestamp | `way/4649684@78;2026-04-05T21:05:48Z`      |
+| given                                                | result / reason                                    | corrected/revised output                   |
+|------------------------------------------------------|----------------------------------------------------|--------------------------------------------|
+| `relation/17175264`                                  | `updated/changed`                                  | `relation/17175264@3;2024-03-03T22:28:57Z` |
+| `relation/7175162`                                   | `deleted`                                          | `relation/7175162@1;2025-09-15T13:31:40Z`  |
+| `way/4649684`                                        | `updated/changed`                                  | `way/4649684@78;2026-04-05T21:05:48Z`      |
+| `relation/17175264@3;2024-03-03T22:28:57Z`           | `ok`                                               |                                            |
+| `relation/7175162@1;2025-09-15T13:31:40Z`            | `deleted`                                          |                                            |
+| `way/4649684@78;2026-04-05T21:05:48Z`                | `ok`                                               |                                            |
+| `way/4649684@78;2026-04-05T21:05:48Z?military=range` | `ok`                                               |                                            |
+| `way/4649684@78;2026-04-05T21:05:48Z?military`       | `ok`                                               |                                            |
+| `way/4649684@1;2007-05-25T17:40:52Z`                 | `updated/changed`                                  | `way/4649684@78;2026-04-05T21:05:48Z`      |
+| `way/4649684@78;2026-04-05T21:05:48Z?building`       | `not found`                                        |                                            |
+| `way/4649684@9999`                                   | `updated/changed`, unknown version                 | `way/4649684@78;2026-04-05T21:05:48Z`      |
+| `way/4649684;2099-12-31T23:59:59Z`                   | `updated/changed`, unknown timestamp               | `way/4649684@78;2026-04-05T21:05:48Z`      |
+| `node/1156859279@1;2011-02-16T22:08:09Z`             | `ok`                                               |                                            |
+| `way/105031896@11;2024-10-25T09:41:02Z`              | `updated/changed`, child node `1026123456` updated | `way/105031896@11;2026-05-29T09:57:44Z`    |
 
 
 
-TBD: other wrong child timestamps (but older) or
+
+
+
+
+edge case: `node/1026123456` is a child of `way/105031896` and has been updated at `2026-05-29T09:57:44Z`, but `way/105031896` is "stuck" on `2024-10-25T09:41:02Z`.
+
+
