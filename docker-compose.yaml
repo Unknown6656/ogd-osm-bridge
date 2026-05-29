@@ -1,0 +1,18 @@
+services:
+  api:
+    build:
+      context: ./osmpid-service
+      additional_contexts:
+        core: ./osmpid-core
+    container_name: api
+    ports:
+      - "8000:8000"
+
+  ui:
+    build:
+      context: ./osmpid-ui
+    container_name: ui
+    ports:
+      - "3000:3000"
+    environment:
+      VITE_API_BASE: http://localhost:8000

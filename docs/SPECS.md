@@ -172,8 +172,13 @@ The response always includes a `Last-Modified` header with the computed latest t
 // Changed
 {
   "status": "changed",
+<<<<<<< HEAD:SPECS.md
   "permanent_id": "way/2641352539@8;2026-03-28T14:22:00Z?amenity",
   "element_type": "way",
+=======
+  "permanent_id": "node/2641352539@8;2026-03-28T14:22:00Z?amenity",
+  "element_type": "node",
+>>>>>>> feat/implementation:docs/SPECS.md
   "element_id": 2641352539,
   "version": 8,
   "latest_child_timestamp": "2026-03-28T14:22:00Z",
